@@ -421,6 +421,9 @@
   .tf-linha:hover { background: var(--cinza-bg); }
   .tf-linha small { color: var(--texto-sec); }
   @media (max-width: 900px) { .kanban { grid-template-columns: repeat(4, 240px); } }
+
+  .lc-resumo { background: var(--cinza-bg); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; color: var(--texto); }
+  .lc-resumo:empty { display: none; }
 </style>
 </head>
 <body>
@@ -2681,7 +2684,7 @@ function renderContas(tipo) {
       </select>
     </div>
     <div class="tabela-wrap"><table>
-      <thead><tr><th>Vencimento</th><th>Descrição</th><th>${rec ? 'Cliente' : 'Fornecedor'}</th><th>Categoria</th><th>Valor</th><th>Situação</th><th></th></tr></thead>
+      <thead><tr><th>Vencimento</th><th>Descrição</th><th>Parcela</th><th>${rec ? 'Cliente' : 'Fornecedor'}</th><th>Categoria</th><th>Valor da parcela</th><th>Situação</th><th></th></tr></thead>
       <tbody id="tbody-contas"></tbody>
     </table></div>`;
   filtrarContas(tipo);
@@ -2703,7 +2706,8 @@ function filtrarContas(tipo) {
   const total = lista.reduce((s, l) => s + Number(l.valor), 0);
   document.getElementById('tbody-contas').innerHTML = lista.length ? lista.map(l => `<tr>
       <td class="${!l.pago && diasAte(l.vencimento) < 0 ? 'data-vencida' : ''}">${fmtData(l.vencimento)}</td>
-      <td class="td-cliente"><span class="link-processo" onclick="abrirLancamento('${l.id}')">${esc(l.descricao)}</span>${l.parcela ? ` <small style="color:var(--texto-sec)">(${esc(l.parcela)})</small>` : ''}</td>
+      <td class="td-cliente"><span class="link-processo" onclick="abrirLancamento('${l.id}')">${esc(l.descricao)}</span></td>
+      <td style="font-size:12px;white-space:nowrap">${l.parcela ? esc(l.parcela.replace('/', ' de ')) : 'Única'}</td>
       <td style="font-size:12px">${esc(l.contraparte) || '—'}</td>
       <td style="font-size:12px;color:var(--texto-sec)">${esc(l.categoria) || '—'}</td>
       <td><b>${brl(l.valor)}</b></td>
@@ -2713,8 +2717,8 @@ function filtrarContas(tipo) {
                  : `<button class="btn btn-sm btn-verde" onclick="marcarLancamento('${l.id}', true)">${tipo === 'receber' ? 'Recebido' : 'Pago'}</button>`}
         <button class="btn btn-sm btn-outline" onclick="abrirLancamento('${l.id}')">Editar</button>
       </div></td>
-    </tr>`).join('') + `<tr style="background:var(--cinza-bg)"><td colspan="4" style="text-align:right;font-weight:600">Total da lista</td><td colspan="3"><b>${brl(total)}</b></td></tr>`
-    : '<tr><td colspan="7"><div class="empty-state"><div class="icon">💰</div><h3>Nenhuma conta nesta seleção</h3></div></td></tr>';
+    </tr>`).join('') + `<tr style="background:var(--cinza-bg)"><td colspan="5" style="text-align:right;font-weight:600">Total da lista</td><td colspan="3"><b>${brl(total)}</b></td></tr>`
+    : '<tr><td colspan="8"><div class="empty-state"><div class="icon">💰</div><h3>Nenhuma conta nesta seleção</h3></div></td></tr>';
 }
 
 // ── Calendário
@@ -2822,17 +2826,19 @@ function abrirLancamento(id, tipoNovo, vencNovo) {
               </select></div>
             <div class="form-group"><label>Categoria</label><input type="text" id="lc-cat" value="${esc(l.categoria)}" list="lc-cats"><datalist id="lc-cats">${CATEGORIAS[l.tipo].map(c => `<option>${c}</option>`).join('')}</datalist></div>
           </div>
-          <div class="form-group"><label>Descrição *</label><input type="text" id="lc-desc" value="${esc(l.descricao)}" placeholder="${rec ? 'Ex.: Honorários usucapião — 2ª parcela' : 'Ex.: Aluguel da sala'}"></div>
+          <div class="form-group"><label>Descrição *</label><input type="text" id="lc-desc" value="${esc(l.descricao)}" placeholder="${rec ? 'Ex.: Honorários usucapião' : 'Ex.: Aluguel da sala'}"></div>
           <div class="form-row">
             <div class="form-group"><label id="lc-contra-label">${rec ? 'Cliente' : 'Fornecedor / a quem pagar'}</label><input type="text" id="lc-contra" value="${esc(l.contraparte)}" list="lc-clientes"><datalist id="lc-clientes">${clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</datalist></div>
-            <div class="form-group"><label>Valor (R$) *</label><input type="text" id="lc-valor" inputmode="decimal" value="${id ? esc(Number(l.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}" placeholder="Ex.: 1.500,00"></div>
+            <div class="form-group"><label>Valor da parcela (R$) *</label><input type="text" id="lc-valor" inputmode="decimal" oninput="resumoParcelas()" value="${id ? esc(Number(l.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}" placeholder="Ex.: 1.500,00"></div>
           </div>
           <div class="form-row-3">
-            <div class="form-group"><label>Vencimento *</label><input type="date" id="lc-venc" value="${esc(l.vencimento)}"></div>
+            <div class="form-group"><label>${id ? 'Vencimento' : '1º vencimento'} *</label><input type="date" id="lc-venc" value="${esc(l.vencimento)}" oninput="resumoParcelas()"></div>
             <div class="form-group"><label>Forma</label><select id="lc-forma">${FORMAS.map(f => `<option ${f === (l.forma || '') ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
-            ${id ? `<div class="form-group"><label>Parcela</label><input type="text" value="${esc(l.parcela || 'única')}" readonly style="background:#f9f9f9"></div>`
-                 : `<div class="form-group"><label>Repetir</label><select id="lc-rep">${[1, 2, 3, 4, 5, 6, 10, 12, 18, 24, 36].map(n => `<option value="${n}">${n === 1 ? 'Não repetir (única)' : n + 'x mensal'}</option>`).join('')}</select></div>`}
+            ${id ? `<div class="form-group"><label>Parcela</label><input type="text" value="${esc(l.parcela ? l.parcela.replace('/', ' de ') : 'Única')}" readonly style="background:#f9f9f9"></div>`
+                 : `<div class="form-group"><label>Nº de parcelas</label><input type="number" id="lc-rep" min="1" max="120" value="1" oninput="resumoParcelas()"></div>`}
           </div>
+          <div id="lc-resumo" class="lc-resumo">${id ? resumoGrupo(l) : ''}</div>
+          ${id && l.grupo ? `<label class="chk" style="font-size:13px;margin-bottom:10px"><input type="checkbox" id="lc-aplicar"> Aplicar valor, forma e dia de vencimento às próximas parcelas em aberto</label>` : ''}
           <div class="form-group" id="lc-contrato-box" style="${rec ? '' : 'display:none'}"><label>Contrato vinculado (ao marcar como recebido, entra no contrato)</label><select id="lc-contrato">${contratosOpts}</select></div>
           <div class="form-group"><label>Observações</label><textarea id="lc-obs" rows="2" style="resize:vertical">${esc(l.observacoes)}</textarea></div>
           <div class="form-row">
@@ -2847,6 +2853,27 @@ function abrirLancamento(id, tipoNovo, vencNovo) {
         </div>
       </div>
     </div>`);
+}
+// Resumo do parcelamento (conta nova)
+function resumoParcelas() {
+  const box = document.getElementById('lc-resumo');
+  const rep = document.getElementById('lc-rep');
+  if (!box || !rep) return;
+  const n = Math.max(1, Math.min(120, parseInt(rep.value, 10) || 1));
+  const vp = num(document.getElementById('lc-valor').value);
+  const v1 = document.getElementById('lc-venc').value;
+  if (!vp || n < 2) { box.innerHTML = vp ? `Parcela única de <b>${brl(vp)}</b>.` : ''; return; }
+  box.innerHTML = `<b>${n} parcelas de ${brl(vp)}</b> = total de <b>${brl(vp * n)}</b>` +
+    (v1 ? `<br>Vencimentos mensais de ${fmtData(v1)} a ${fmtData(addMeses(v1, n - 1))}.` : '');
+}
+// Resumo do parcelamento (conta existente)
+function resumoGrupo(l) {
+  if (!l.grupo) return '';
+  const g = lancs.filter(x => x.grupo === l.grupo);
+  const total = g.reduce((s, x) => s + Number(x.valor), 0);
+  const quit = g.filter(x => x.pago);
+  const aberto = total - quit.reduce((s, x) => s + Number(x.valor), 0);
+  return `Parcelamento: <b>${g.length} parcelas</b> · total <b>${brl(total)}</b> · ${quit.length} ${l.tipo === 'receber' ? 'recebida(s)' : 'paga(s)'} · em aberto <b>${brl(aberto)}</b>`;
 }
 function trocarTipoLanc() {
   const rec = document.getElementById('lc-tipo').value === 'receber';
@@ -2890,8 +2917,20 @@ async function salvarLancamento(id) {
     if (id) {
       const r = await api('PATCH', 'lancamentos', base, `?id=eq.${id}`);
       await sincronizarRecebimento(r[0]);
+      const ap = document.getElementById('lc-aplicar');
+      const atual = lancs.find(x => x.id === id);
+      if (ap && ap.checked && atual && atual.grupo) {
+        const dia = Number(base.vencimento.slice(8, 10));
+        const prox = lancs.filter(x => x.grupo === atual.grupo && x.id !== id && !x.pago && x.vencimento > atual.vencimento);
+        for (const x of prox) {
+          const [a, m] = x.vencimento.split('-').map(Number);
+          const ult = new Date(a, m, 0).getDate();
+          const venc = `${a}-${String(m).padStart(2, '0')}-${String(Math.min(dia, ult)).padStart(2, '0')}`;
+          await api('PATCH', 'lancamentos', { valor: base.valor, forma: base.forma, vencimento: venc }, `?id=eq.${x.id}`);
+        }
+      }
     } else {
-      const n = Number(v('lc-rep') || 1);
+      const n = Math.max(1, Math.min(120, parseInt(v('lc-rep'), 10) || 1));
       const grupo = n > 1 ? crypto.randomUUID() : null;
       const linhas = Array.from({ length: n }, (_, i) => Object.assign({}, base, {
         vencimento: addMeses(base.vencimento, i), grupo, parcela: n > 1 ? `${i + 1}/${n}` : null,
