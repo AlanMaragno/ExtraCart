@@ -369,6 +369,22 @@
   .chat-envio textarea { flex: 1; resize: none; padding: 8px 10px; border: 1.5px solid var(--cinza-bd); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13px; }
   .vinculos { background: var(--cinza-bg); border-radius: 10px; padding: 10px 14px; margin: 6px 0 4px; font-size: 13px; }
   .vinculos div { margin: 3px 0; }
+
+  .cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-cab { font-size: 11px; font-weight: 700; color: var(--texto-sec); text-transform: uppercase; text-align: center; padding: 6px 0; }
+  .cal-dia { background: var(--branco); border: 1px solid var(--cinza-bd); border-radius: 8px; min-height: 104px; padding: 6px; cursor: pointer; overflow: hidden; }
+  .cal-dia:hover { border-color: var(--azul-med); }
+  .cal-dia.vazio { background: transparent; border: none; cursor: default; }
+  .cal-dia.hoje { border: 2px solid var(--ouro); }
+  .cal-num { font-size: 12px; font-weight: 700; color: var(--texto-sec); margin-bottom: 4px; }
+  .cal-item { display: block; font-size: 11px; line-height: 1.3; padding: 3px 6px; border-radius: 5px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .cal-item.receber { background: var(--verde-bg); color: var(--verde); }
+  .cal-item.pagar { background: var(--vermelho-bg); color: var(--vermelho); }
+  .cal-item.quitado { opacity: 0.55; text-decoration: line-through; }
+  .cal-item.vencido { outline: 2px solid var(--vermelho); font-weight: 700; }
+  .cal-legenda { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11px; margin-bottom: 10px; }
+  .cal-legenda .cal-item { display: inline-block; margin: 0; cursor: default; }
+  @media (max-width: 900px) { .cal-dia { min-height: 70px; } .cal-item { font-size: 9px; } }
 </style>
 </head>
 <body>
@@ -1720,37 +1736,6 @@ function resumoContrato(ct) {
   return { recebido, aReceber: Math.max(0, Number(ct.valor_total) - recebido), ressarcir, despesas };
 }
 
-async function renderAdmin() {
-  const area = document.getElementById('content-area');
-  area.innerHTML = carregandoHtml();
-  try { await carregarFinanceiro(); }
-  catch (e) { area.innerHTML = '<div class="empty-state"><h3>Acesso não autorizado ou erro de conexão</h3></div>'; return; }
-  if (viewAtual !== 'admin') return;
-
-  const tot = fin.c.reduce((t, ct) => {
-    const r = resumoContrato(ct);
-    t.contratado += Number(ct.valor_total); t.recebido += r.recebido; t.aReceber += r.aReceber; t.ressarcir += r.ressarcir;
-    return t;
-  }, { contratado: 0, recebido: 0, aReceber: 0, ressarcir: 0 });
-
-  area.innerHTML = `
-    <div class="resumo-grid">
-      <div class="resumo-card"><div class="label">Contratado</div><div class="valor valor-fin">${brl(tot.contratado)}</div><div class="sub">${fin.c.length} contrato(s)</div></div>
-      <div class="resumo-card ok"><div class="label">Recebido</div><div class="valor valor-fin">${brl(tot.recebido)}</div></div>
-      <div class="resumo-card aviso"><div class="label">A receber</div><div class="valor valor-fin">${brl(tot.aReceber)}</div></div>
-      <div class="resumo-card alerta"><div class="label">Cliente deve ressarcir</div><div class="valor valor-fin">${brl(tot.ressarcir)}</div><div class="sub">Despesas pagas pelo escritório</div></div>
-    </div>
-    <div class="section-header">
-      <div><div class="section-title">Contratos e honorários</div><div class="section-sub">Visível somente para o administrador.</div></div>
-      <button class="btn btn-ouro" onclick="abrirContrato(null)">+ Novo contrato</button>
-    </div>
-    <div class="filtros"><input type="text" id="filtro-fin" placeholder="Buscar cliente..." oninput="filtrarContratos()"></div>
-    <div class="tabela-wrap"><table>
-      <thead><tr><th>Cliente</th><th>Processo</th><th>Data</th><th>Valor</th><th>Recebido</th><th>A receber</th><th>A ressarcir</th><th></th></tr></thead>
-      <tbody id="tbody-fin">${linhasContratos(fin.c)}</tbody>
-    </table></div>`;
-}
-
 function linhasContratos(lista) {
   if (!lista.length) return '<tr><td colspan="8"><div class="empty-state"><div class="icon">💼</div><h3>Nenhum contrato lançado</h3><p>Clique em "+ Novo contrato".</p></div></td></tr>';
   return lista.map(ct => {
@@ -2537,6 +2522,336 @@ function blocoVinculosProcesso(proc) {
     ${pzs.map(z => `<div>⏱️ Controle de prazos: <span class="link-processo" onclick="abrirPrazo('${z.id}')">${esc(z.area)} — ${esc(z.etapa || z.servico || '')}</span> ${!z.finalizado && z.prazo ? '· prazo ' + fmtData(z.prazo) : ''}</div>`).join('')}
   </div>`;
 }
+
+// ══════════════════════════════════════════════════════════════════
+// ADMINISTRATIVO: CONTAS A RECEBER, A PAGAR E CALENDÁRIO
+// ══════════════════════════════════════════════════════════════════
+let lancs = [];
+let abaAdmin = 'receber';
+let mesCal = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+let filtroContas = { status: 'abertas', periodo: 'todos' };
+const CATEGORIAS = {
+  receber: ['Honorários', 'Parcela de contrato', 'Reembolso de despesas', 'Consultoria', 'Êxito', 'Outros'],
+  pagar: ['Aluguel', 'Condomínio', 'Contador', 'Impostos', 'Emolumentos / Cartório', 'Software / Assinaturas', 'Internet / Telefone', 'Pró-labore / Salários', 'Fornecedores', 'Cursos / Eventos', 'Outros'],
+};
+const FORMAS = ['', 'Pix', 'Boleto', 'Transferência', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro', 'Débito automático'];
+
+function statusLanc(l) {
+  if (l.pago) return l.tipo === 'receber' ? 'Recebido' : 'Pago';
+  return diasAte(l.vencimento) < 0 ? 'Vencido' : 'Em aberto';
+}
+function badgeLanc(l) {
+  const s = statusLanc(l);
+  const cls = s === 'Vencido' ? 'badge-atrasado' : s === 'Em aberto' ? 'badge-aguardando' : 'badge-cumprido';
+  return `<span class="badge ${cls}">${s}</span>`;
+}
+function addMeses(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const ultimo = new Date(y, m - 1 + n + 1, 0).getDate();
+  const dt = new Date(y, m - 1 + n, Math.min(d, ultimo));
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+async function carregarLancamentos() {
+  lancs = await api('GET', 'lancamentos', null, '?order=vencimento.asc,created_at.asc');
+}
+
+async function renderAdmin() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try { await Promise.all([carregarFinanceiro(), carregarLancamentos(), clientes.length ? null : carregarClientes()]); }
+  catch (e) { area.innerHTML = '<div class="empty-state"><h3>Acesso não autorizado ou erro de conexão</h3></div>'; return; }
+  if (viewAtual !== 'admin') return;
+  const abas = [['receber', '↓ Contas a receber'], ['pagar', '↑ Contas a pagar'], ['calendario', '📅 Calendário'], ['contratos', '📄 Contratos e honorários']]
+    .map(([k, t]) => `<button class="aba ${abaAdmin === k ? 'ativa' : ''}" onclick="trocarAbaAdmin('${k}')">${t}</button>`).join('');
+  area.innerHTML = `<div class="abas" style="margin-bottom:20px">${abas}</div><div id="admin-conteudo"></div>`;
+  if (abaAdmin === 'calendario') renderCalendario();
+  else if (abaAdmin === 'contratos') renderContratos();
+  else renderContas(abaAdmin);
+}
+function trocarAbaAdmin(a) { abaAdmin = a; renderAdmin(); }
+
+// ── Listas (a receber / a pagar)
+function renderContas(tipo) {
+  const box = document.getElementById('admin-conteudo');
+  const doTipo = lancs.filter(l => l.tipo === tipo);
+  const abertas = doTipo.filter(l => !l.pago);
+  const soma = arr => arr.reduce((s, l) => s + Number(l.valor), 0);
+  const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+  const vencidas = abertas.filter(l => diasAte(l.vencimento) < 0);
+  const prox30 = abertas.filter(l => diasAte(l.vencimento) >= 0 && diasAte(l.vencimento) <= 30);
+  const quitadasMes = doTipo.filter(l => l.pago && String(l.data_pagamento || '').startsWith(mesAtual));
+  const rec = tipo === 'receber';
+  box.innerHTML = `
+    <div class="resumo-grid">
+      <div class="resumo-card"><div class="label">Total em aberto</div><div class="valor valor-fin">${brl(soma(abertas))}</div><div class="sub">${abertas.length} conta(s)</div></div>
+      <div class="resumo-card alerta"><div class="label">Vencidas</div><div class="valor valor-fin">${brl(soma(vencidas))}</div><div class="sub">${vencidas.length} conta(s)</div></div>
+      <div class="resumo-card aviso"><div class="label">Próximos 30 dias</div><div class="valor valor-fin">${brl(soma(prox30))}</div><div class="sub">${prox30.length} conta(s)</div></div>
+      <div class="resumo-card ok"><div class="label">${rec ? 'Recebido' : 'Pago'} neste mês</div><div class="valor valor-fin">${brl(soma(quitadasMes))}</div></div>
+    </div>
+    <div class="section-header">
+      <div><div class="section-title">Contas a ${rec ? 'receber' : 'pagar'}</div><div class="section-sub">Visível somente para o administrador.</div></div>
+      <button class="btn btn-ouro" onclick="abrirLancamento(null,'${tipo}')">+ Nova conta a ${rec ? 'receber' : 'pagar'}</button>
+    </div>
+    <div class="filtros">
+      <input type="text" id="fl-busca" placeholder="Buscar descrição, ${rec ? 'cliente' : 'fornecedor'}..." oninput="filtrarContas('${tipo}')">
+      <select id="fl-status" onchange="filtroContas.status=this.value;filtrarContas('${tipo}')">
+        ${[['abertas', 'Em aberto'], ['vencidas', 'Vencidas'], ['quitadas', rec ? 'Recebidas' : 'Pagas'], ['todas', 'Todas']].map(([v, t]) => `<option value="${v}" ${filtroContas.status === v ? 'selected' : ''}>${t}</option>`).join('')}
+      </select>
+      <select id="fl-periodo" onchange="filtroContas.periodo=this.value;filtrarContas('${tipo}')">
+        ${[['todos', 'Qualquer data'], ['mes', 'Este mês'], ['prox', 'Próximo mês'], ['30', 'Próximos 30 dias']].map(([v, t]) => `<option value="${v}" ${filtroContas.periodo === v ? 'selected' : ''}>${t}</option>`).join('')}
+      </select>
+    </div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Vencimento</th><th>Descrição</th><th>${rec ? 'Cliente' : 'Fornecedor'}</th><th>Categoria</th><th>Valor</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="tbody-contas"></tbody>
+    </table></div>`;
+  filtrarContas(tipo);
+}
+
+function filtrarContas(tipo) {
+  const q = (document.getElementById('fl-busca')?.value || '').toLowerCase();
+  const hoje = new Date();
+  const ym = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const esteMes = ym(hoje), proxMes = ym(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1));
+  let lista = lancs.filter(l => l.tipo === tipo);
+  if (filtroContas.status === 'abertas') lista = lista.filter(l => !l.pago);
+  if (filtroContas.status === 'vencidas') lista = lista.filter(l => !l.pago && diasAte(l.vencimento) < 0);
+  if (filtroContas.status === 'quitadas') lista = lista.filter(l => l.pago);
+  if (filtroContas.periodo === 'mes') lista = lista.filter(l => l.vencimento.startsWith(esteMes));
+  if (filtroContas.periodo === 'prox') lista = lista.filter(l => l.vencimento.startsWith(proxMes));
+  if (filtroContas.periodo === '30') lista = lista.filter(l => diasAte(l.vencimento) >= 0 && diasAte(l.vencimento) <= 30);
+  if (q) lista = lista.filter(l => [l.descricao, l.contraparte, l.categoria].join(' ').toLowerCase().includes(q));
+  const total = lista.reduce((s, l) => s + Number(l.valor), 0);
+  document.getElementById('tbody-contas').innerHTML = lista.length ? lista.map(l => `<tr>
+      <td class="${!l.pago && diasAte(l.vencimento) < 0 ? 'data-vencida' : ''}">${fmtData(l.vencimento)}</td>
+      <td class="td-cliente"><span class="link-processo" onclick="abrirLancamento('${l.id}')">${esc(l.descricao)}</span>${l.parcela ? ` <small style="color:var(--texto-sec)">(${esc(l.parcela)})</small>` : ''}</td>
+      <td style="font-size:12px">${esc(l.contraparte) || '—'}</td>
+      <td style="font-size:12px;color:var(--texto-sec)">${esc(l.categoria) || '—'}</td>
+      <td><b>${brl(l.valor)}</b></td>
+      <td>${badgeLanc(l)}${l.pago && l.data_pagamento ? `<div class="td-area">${fmtData(l.data_pagamento)}</div>` : ''}</td>
+      <td><div class="acoes-td">
+        ${l.pago ? `<button class="btn btn-sm btn-outline" onclick="marcarLancamento('${l.id}', false)">Desfazer</button>`
+                 : `<button class="btn btn-sm btn-verde" onclick="marcarLancamento('${l.id}', true)">${tipo === 'receber' ? 'Recebido' : 'Pago'}</button>`}
+        <button class="btn btn-sm btn-outline" onclick="abrirLancamento('${l.id}')">Editar</button>
+      </div></td>
+    </tr>`).join('') + `<tr style="background:var(--cinza-bg)"><td colspan="4" style="text-align:right;font-weight:600">Total da lista</td><td colspan="3"><b>${brl(total)}</b></td></tr>`
+    : '<tr><td colspan="7"><div class="empty-state"><div class="icon">💰</div><h3>Nenhuma conta nesta seleção</h3></div></td></tr>';
+}
+
+// ── Calendário
+function renderCalendario() {
+  const box = document.getElementById('admin-conteudo');
+  const y = mesCal.getFullYear(), m = mesCal.getMonth();
+  const prefixo = `${y}-${String(m + 1).padStart(2, '0')}`;
+  const doMes = lancs.filter(l => l.vencimento.startsWith(prefixo));
+  const soma = (arr) => arr.reduce((s, l) => s + Number(l.valor), 0);
+  const rec = doMes.filter(l => l.tipo === 'receber'), pag = doMes.filter(l => l.tipo === 'pagar');
+  const saldo = soma(rec) - soma(pag);
+  const nomeMes = (n => n.charAt(0).toUpperCase() + n.slice(1))(mesCal.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+  const inicio = new Date(y, m, 1).getDay();
+  const dias = new Date(y, m + 1, 0).getDate();
+  const hoje = hojeISO();
+  let celulas = '';
+  for (let i = 0; i < inicio; i++) celulas += '<div class="cal-dia vazio"></div>';
+  for (let d = 1; d <= dias; d++) {
+    const iso = `${prefixo}-${String(d).padStart(2, '0')}`;
+    const itens = doMes.filter(l => l.vencimento === iso);
+    celulas += `<div class="cal-dia ${iso === hoje ? 'hoje' : ''}" onclick="if(event.target===this||event.target.classList.contains('cal-num'))abrirLancamento(null,'receber','${iso}')">
+      <div class="cal-num">${d}</div>
+      ${itens.map(l => `<div class="cal-item ${l.tipo} ${l.pago ? 'quitado' : ''} ${!l.pago && diasAte(l.vencimento) < 0 ? 'vencido' : ''}" onclick="abrirLancamento('${l.id}')" title="${esc(l.descricao)}${l.contraparte ? ' — ' + esc(l.contraparte) : ''}">
+        ${l.pago ? '✓ ' : ''}${l.tipo === 'receber' ? '↓' : '↑'} ${brl(l.valor).replace('R$', '').trim()} · ${esc(l.descricao)}</div>`).join('')}
+    </div>`;
+  }
+  box.innerHTML = `
+    <div class="resumo-grid">
+      <div class="resumo-card ok"><div class="label">A receber no mês</div><div class="valor valor-fin">${brl(soma(rec))}</div><div class="sub">${brl(soma(rec.filter(l => l.pago)))} já recebido</div></div>
+      <div class="resumo-card alerta"><div class="label">A pagar no mês</div><div class="valor valor-fin">${brl(soma(pag))}</div><div class="sub">${brl(soma(pag.filter(l => l.pago)))} já pago</div></div>
+      <div class="resumo-card ${saldo >= 0 ? 'ok' : 'alerta'}"><div class="label">Saldo previsto do mês</div><div class="valor valor-fin">${brl(saldo)}</div></div>
+      <div class="resumo-card aviso"><div class="label">Vencidas em aberto (geral)</div><div class="valor valor-fin">${brl(soma(lancs.filter(l => !l.pago && diasAte(l.vencimento) < 0)))}</div></div>
+    </div>
+    <div class="section-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-sm btn-outline" onclick="mudarMesCal(-1)">‹</button>
+        <div class="section-title" style="min-width:200px;text-align:center">${nomeMes}</div>
+        <button class="btn btn-sm btn-outline" onclick="mudarMesCal(1)">›</button>
+        <button class="btn btn-sm btn-outline" onclick="mudarMesCal(0)">Hoje</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm btn-verde" onclick="abrirLancamento(null,'receber')">+ A receber</button>
+        <button class="btn btn-sm btn-danger" onclick="abrirLancamento(null,'pagar')">+ A pagar</button>
+      </div>
+    </div>
+    <div class="cal-legenda"><span class="cal-item receber">↓ A receber</span><span class="cal-item pagar">↑ A pagar</span><span class="cal-item receber quitado">✓ Quitado</span><span class="cal-item pagar vencido">Vencido</span><span style="color:var(--texto-sec)">Clique num dia vazio para lançar uma conta nele.</span></div>
+    <div class="cal-grade">
+      ${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => `<div class="cal-cab">${d}</div>`).join('')}
+      ${celulas}
+    </div>`;
+}
+function mudarMesCal(n) {
+  if (n === 0) { const d = new Date(); mesCal = new Date(d.getFullYear(), d.getMonth(), 1); }
+  else mesCal = new Date(mesCal.getFullYear(), mesCal.getMonth() + n, 1);
+  renderCalendario();
+}
+
+// ── Contratos (tela anterior do administrativo)
+function renderContratos() {
+  const box = document.getElementById('admin-conteudo');
+  const tot = fin.c.reduce((t, ct) => {
+    const r = resumoContrato(ct);
+    t.contratado += Number(ct.valor_total); t.recebido += r.recebido; t.aReceber += r.aReceber; t.ressarcir += r.ressarcir;
+    return t;
+  }, { contratado: 0, recebido: 0, aReceber: 0, ressarcir: 0 });
+  box.innerHTML = `
+    <div class="resumo-grid">
+      <div class="resumo-card"><div class="label">Contratado</div><div class="valor valor-fin">${brl(tot.contratado)}</div><div class="sub">${fin.c.length} contrato(s)</div></div>
+      <div class="resumo-card ok"><div class="label">Recebido</div><div class="valor valor-fin">${brl(tot.recebido)}</div></div>
+      <div class="resumo-card aviso"><div class="label">A receber</div><div class="valor valor-fin">${brl(tot.aReceber)}</div></div>
+      <div class="resumo-card alerta"><div class="label">Cliente deve ressarcir</div><div class="valor valor-fin">${brl(tot.ressarcir)}</div><div class="sub">Despesas pagas pelo escritório</div></div>
+    </div>
+    <div class="section-header">
+      <div><div class="section-title">Contratos e honorários</div><div class="section-sub">Visível somente para o administrador.</div></div>
+      <button class="btn btn-ouro" onclick="abrirContrato(null)">+ Novo contrato</button>
+    </div>
+    <div class="filtros"><input type="text" id="filtro-fin" placeholder="Buscar cliente..." oninput="filtrarContratos()"></div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Cliente</th><th>Processo</th><th>Data</th><th>Valor</th><th>Recebido</th><th>A receber</th><th>A ressarcir</th><th></th></tr></thead>
+      <tbody id="tbody-fin">${linhasContratos(fin.c)}</tbody>
+    </table></div>`;
+}
+
+// ── Lançamento (criar / editar)
+function abrirLancamento(id, tipoNovo, vencNovo) {
+  const l = id ? lancs.find(x => x.id === id) : { tipo: tipoNovo || 'receber', vencimento: vencNovo || hojeISO() };
+  if (id && !l) return;
+  const rec = l.tipo === 'receber';
+  const contratosOpts = '<option value="">— nenhum —</option>' + fin.c.map(c => `<option value="${c.id}" ${l.contrato_id === c.id ? 'selected' : ''}>${esc(c.cliente)}${c.descricao ? ' — ' + esc(c.descricao) : ''}</option>`).join('');
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:720px">
+        <div class="modal-header">
+          <div><h2>${id ? esc(l.descricao) : 'Nova conta'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Administrativo · restrito</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label>Tipo</label>
+              <select id="lc-tipo" onchange="trocarTipoLanc()">
+                <option value="receber" ${rec ? 'selected' : ''}>↓ A receber</option>
+                <option value="pagar" ${!rec ? 'selected' : ''}>↑ A pagar</option>
+              </select></div>
+            <div class="form-group"><label>Categoria</label><input type="text" id="lc-cat" value="${esc(l.categoria)}" list="lc-cats"><datalist id="lc-cats">${CATEGORIAS[l.tipo].map(c => `<option>${c}</option>`).join('')}</datalist></div>
+          </div>
+          <div class="form-group"><label>Descrição *</label><input type="text" id="lc-desc" value="${esc(l.descricao)}" placeholder="${rec ? 'Ex.: Honorários usucapião — 2ª parcela' : 'Ex.: Aluguel da sala'}"></div>
+          <div class="form-row">
+            <div class="form-group"><label id="lc-contra-label">${rec ? 'Cliente' : 'Fornecedor / a quem pagar'}</label><input type="text" id="lc-contra" value="${esc(l.contraparte)}" list="lc-clientes"><datalist id="lc-clientes">${clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</datalist></div>
+            <div class="form-group"><label>Valor (R$) *</label><input type="text" id="lc-valor" inputmode="decimal" value="${id ? esc(Number(l.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}" placeholder="Ex.: 1.500,00"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Vencimento *</label><input type="date" id="lc-venc" value="${esc(l.vencimento)}"></div>
+            <div class="form-group"><label>Forma</label><select id="lc-forma">${FORMAS.map(f => `<option ${f === (l.forma || '') ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+            ${id ? `<div class="form-group"><label>Parcela</label><input type="text" value="${esc(l.parcela || 'única')}" readonly style="background:#f9f9f9"></div>`
+                 : `<div class="form-group"><label>Repetir</label><select id="lc-rep">${[1, 2, 3, 4, 5, 6, 10, 12, 18, 24, 36].map(n => `<option value="${n}">${n === 1 ? 'Não repetir (única)' : n + 'x mensal'}</option>`).join('')}</select></div>`}
+          </div>
+          <div class="form-group" id="lc-contrato-box" style="${rec ? '' : 'display:none'}"><label>Contrato vinculado (ao marcar como recebido, entra no contrato)</label><select id="lc-contrato">${contratosOpts}</select></div>
+          <div class="form-group"><label>Observações</label><textarea id="lc-obs" rows="2" style="resize:vertical">${esc(l.observacoes)}</textarea></div>
+          <div class="form-row">
+            <label class="chk" style="font-size:13px"><input type="checkbox" id="lc-pago" ${l.pago ? 'checked' : ''}> <span id="lc-pago-label">${rec ? 'Já recebido' : 'Já pago'}</span></label>
+            <div class="form-group" style="margin:0"><label>Data do ${rec ? 'recebimento' : 'pagamento'}</label><input type="date" id="lc-dpag" value="${esc(l.data_pagamento)}"></div>
+          </div>
+          <div style="text-align:right;margin-top:14px">
+            ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirLancamento('${id}')">Excluir</button>` : ''}
+            ${id && l.grupo ? `<button class="btn btn-sm btn-danger" onclick="excluirLancamento('${id}', true)">Excluir esta e as próximas em aberto</button>` : ''}
+            <button class="btn btn-sm btn-ouro" onclick="salvarLancamento(${id ? `'${id}'` : 'null'})">Salvar</button>
+          </div>
+        </div>
+      </div>
+    </div>`);
+}
+function trocarTipoLanc() {
+  const rec = document.getElementById('lc-tipo').value === 'receber';
+  document.getElementById('lc-cats').innerHTML = CATEGORIAS[rec ? 'receber' : 'pagar'].map(c => `<option>${c}</option>`).join('');
+  document.getElementById('lc-contra-label').textContent = rec ? 'Cliente' : 'Fornecedor / a quem pagar';
+  document.getElementById('lc-pago-label').textContent = rec ? 'Já recebido' : 'Já pago';
+  document.getElementById('lc-contrato-box').style.display = rec ? '' : 'none';
+}
+
+async function recarregarAdmin() {
+  await Promise.all([carregarLancamentos(), carregarFinanceiro()]);
+  if (viewAtual === 'admin') renderAdmin();
+}
+
+// Mantém o contrato em dia quando uma conta a receber vinculada é marcada como recebida
+async function sincronizarRecebimento(l) {
+  if (l.tipo !== 'receber') return;
+  if (l.pago && l.contrato_id && !l.recebimento_id) {
+    const r = await api('POST', 'recebimentos', { contrato_id: l.contrato_id, valor: l.valor, data: l.data_pagamento || hojeISO(), forma: l.forma || null, observacao: 'Conta a receber: ' + l.descricao + (l.parcela ? ' (' + l.parcela + ')' : '') });
+    await api('PATCH', 'lancamentos', { recebimento_id: r[0].id }, `?id=eq.${l.id}`);
+  } else if ((!l.pago || !l.contrato_id) && l.recebimento_id) {
+    await api('DELETE', 'recebimentos', null, `?id=eq.${l.recebimento_id}`);
+    await api('PATCH', 'lancamentos', { recebimento_id: null }, `?id=eq.${l.id}`);
+  }
+}
+
+async function salvarLancamento(id) {
+  const v = k => document.getElementById(k) ? document.getElementById(k).value.trim() : '';
+  const tipo = v('lc-tipo');
+  const pago = document.getElementById('lc-pago').checked;
+  const base = {
+    tipo, descricao: v('lc-desc'), categoria: v('lc-cat') || null, contraparte: v('lc-contra') || null,
+    valor: num(v('lc-valor')), vencimento: v('lc-venc'), forma: v('lc-forma') || null,
+    observacoes: v('lc-obs') || null, contrato_id: tipo === 'receber' ? (v('lc-contrato') || null) : null,
+    pago, data_pagamento: pago ? (v('lc-dpag') || hojeISO()) : null,
+  };
+  if (!base.descricao || !base.valor || !base.vencimento) { toast('Preencha descrição, valor e vencimento.', 'erro'); return; }
+  const cli = base.contraparte ? clientes.find(c => c.nome.toLowerCase() === base.contraparte.toLowerCase()) : null;
+  base.cliente_id = cli ? cli.id : null;
+  try {
+    if (id) {
+      const r = await api('PATCH', 'lancamentos', base, `?id=eq.${id}`);
+      await sincronizarRecebimento(r[0]);
+    } else {
+      const n = Number(v('lc-rep') || 1);
+      const grupo = n > 1 ? crypto.randomUUID() : null;
+      const linhas = Array.from({ length: n }, (_, i) => Object.assign({}, base, {
+        vencimento: addMeses(base.vencimento, i), grupo, parcela: n > 1 ? `${i + 1}/${n}` : null,
+        pago: i === 0 ? base.pago : false, data_pagamento: i === 0 ? base.data_pagamento : null,
+      }));
+      const r = await api('POST', 'lancamentos', linhas);
+      for (const l of r) await sincronizarRecebimento(l);
+    }
+    toast('Conta salva!', 'ok');
+    fecharModal();
+    await recarregarAdmin();
+  } catch (e) { toast('Erro ao salvar a conta.', 'erro'); }
+}
+
+async function marcarLancamento(id, pago) {
+  try {
+    const r = await api('PATCH', 'lancamentos', { pago, data_pagamento: pago ? hojeISO() : null }, `?id=eq.${id}`);
+    await sincronizarRecebimento(r[0]);
+    toast(pago ? 'Baixa registrada.' : 'Baixa desfeita.', 'ok');
+    await recarregarAdmin();
+  } catch (e) { toast('Erro ao atualizar.', 'erro'); }
+}
+
+async function excluirLancamento(id, proximas) {
+  const l = lancs.find(x => x.id === id);
+  const msg = proximas ? 'Excluir esta conta e as próximas parcelas em aberto?' : 'Excluir esta conta?';
+  if (!confirm(msg)) return;
+  try {
+    const alvos = proximas ? lancs.filter(x => x.grupo === l.grupo && x.vencimento >= l.vencimento && !x.pago) : [l];
+    for (const a of alvos) {
+      if (a.recebimento_id) await api('DELETE', 'recebimentos', null, `?id=eq.${a.recebimento_id}`);
+      await api('DELETE', 'lancamentos', null, `?id=eq.${a.id}`);
+    }
+    toast('Conta excluída.', 'ok');
+    fecharModal();
+    await recarregarAdmin();
+  } catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
 
 // ══════════════════════════════════════════════════════════════════
 // TOAST
