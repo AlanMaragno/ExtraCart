@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle Extrajudicial — Maragno Pereira</title>
+<title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600&display=swap');
 
@@ -308,6 +308,39 @@
     .form-row, .form-row-3 { grid-template-columns: 1fr; }
     .etapa-grid { grid-template-columns: 1fr 1fr; }
   }
+
+  /* ── Andamentos ─────────────────────────────────────── */
+  .and-novo { background: var(--cinza-bg); border: 1px solid var(--cinza-bd); border-radius: 10px; padding: 14px 16px 12px; margin-bottom: 14px; }
+  .and-item { background: var(--branco); border: 1px solid var(--cinza-bd); border-left: 4px solid var(--azul-med); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+  .and-item.pendente { border-left-color: var(--ouro); background: var(--ouro-clar); }
+  .and-topo { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--texto-sec); margin-bottom: 4px; flex-wrap: wrap; }
+  .and-origem { font-weight: 700; color: var(--azul); }
+  .and-titulo { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .and-rem { font-size: 12px; color: var(--texto-sec); margin-bottom: 4px; }
+  .and-proc { font-size: 12px; margin: 6px 0; }
+  .and-proc select { padding: 5px 8px; border: 1.5px solid var(--cinza-bd); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; max-width: 100%; }
+  .and-texto { font-size: 13px; white-space: pre-wrap; line-height: 1.5; max-height: 220px; overflow-y: auto; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--cinza-bd); }
+  .and-acoes { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .and-acoes:empty { display: none; }
+  .and-ok { font-size: 12px; color: var(--verde); font-weight: 600; }
+  .vazio { color: var(--texto-sec); font-size: 13px; margin: 6px 0 12px; }
+
+  /* ── Administrativo ─────────────────────────────────── */
+  .resumo-card .valor.valor-fin { font-size: 22px; }
+  .fin-resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0 4px; }
+  .fin-resumo div { background: var(--cinza-bg); border-radius: 10px; padding: 10px 12px; }
+  .fin-resumo span { display: block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-sec); margin-bottom: 4px; }
+  .fin-resumo b { font-size: 16px; }
+  .fin-tab { margin-bottom: 10px; border: 1px solid var(--cinza-bd); border-radius: 8px; }
+  .fin-tab td { padding: 8px 12px; font-size: 13px; }
+  .fin-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .fin-linha input[type=text], .fin-linha input[type=date] { flex: 1; min-width: 120px; padding: 8px 10px; border: 1.5px solid var(--cinza-bd); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; }
+  .chk { font-size: 12px; display: flex; gap: 5px; align-items: center; white-space: nowrap; color: var(--texto-sec); }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 10px; background: #f1f5f9; color: #64748b; white-space: nowrap; }
+  .tag.ok { background: var(--verde-bg); color: var(--verde); }
+  #badge-emails { background: var(--ouro); }
+  @media (max-width: 900px) { .fin-resumo { grid-template-columns: 1fr 1fr; } }
+
 </style>
 </head>
 <body>
@@ -316,7 +349,7 @@
 <div id="tela-login">
   <div class="login-box">
     <div class="login-logo">
-      <h1>Maragno Pereira<br>Sociedade de Advogados</h1>
+      <h1>Alan Maragno<br>Advocacia Imobiliária</h1>
       <div class="login-divider"></div>
       <p>Controle de Processos Extrajudiciais</p>
     </div>
@@ -336,7 +369,7 @@
 <!-- ══ APP ════════════════════════════════════════════════════════ -->
 <div id="app">
   <nav class="navbar">
-    <div class="navbar-brand">Maragno Pereira <span>·</span> Extrajudicial</div>
+    <div class="navbar-brand">Alan Maragno <span>·</span> Extrajudicial</div>
     <div class="navbar-right">
       <span class="navbar-user" id="navbar-user"></span>
       <button class="btn-logout" onclick="fazerLogout()">Sair</button>
@@ -354,6 +387,16 @@
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="atrasados">
           <span class="icon">⚠️</span> Atrasados
           <span class="sidebar-badge" id="badge-atrasados">0</span>
+        </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="emails">
+          <span class="icon">📨</span> E-mails a conferir
+          <span class="sidebar-badge" id="badge-emails">0</span>
+        </div>
+      </div>
+      <div class="sidebar-section" id="sidebar-admin" style="margin-top:12px;display:none">
+        <div class="sidebar-label">Restrito</div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="admin">
+          <span class="icon">🔒</span> Administrativo
         </div>
       </div>
       <div class="sidebar-section" style="margin-top:12px;">
@@ -392,25 +435,78 @@
 // CONFIG SUPABASE
 // ══════════════════════════════════════════════════════════════════
 const SUPA_URL = 'https://etoenrbfnwofbfmcuddx.supabase.co';
+// Chave pública: sozinha não dá acesso a nenhum dado (o banco exige login).
 const SUPA_KEY = 'sb_publishable_lE-PoiYeWbUZ8p4vvv076w_gQX1Hjg2';
+const SESSAO_KEY = 'ce_sessao';
+let sessao = null;
 
-const api = async (method, table, body = null, filter = '') => {
-  const url = `${SUPA_URL}/rest/v1/${table}${filter}`;
-  const headers = {
-    'apikey': SUPA_KEY,
-    'Authorization': `Bearer ${SUPA_KEY}`,
-    'Content-Type': 'application/json',
-    'Prefer': method === 'POST' ? 'return=representation' : 'return=representation'
-  };
-  if (method === 'GET') headers['Accept'] = 'application/json';
-  const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : null });
+function lerSessao() {
+  try { return JSON.parse(localStorage.getItem(SESSAO_KEY)); } catch (e) { return null; }
+}
+function gravarSessao(s) {
+  sessao = s;
+  try { s ? localStorage.setItem(SESSAO_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSAO_KEY); } catch (e) {}
+}
+
+async function authToken(body, grant) {
+  const res = await fetch(`${SUPA_URL}/auth/v1/token?grant_type=${grant}`, {
+    method: 'POST',
+    headers: { apikey: SUPA_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(err);
+    const e = new Error(data.error_description || data.msg || 'Falha no login');
+    e.status = res.status;
+    throw e;
   }
+  gravarSessao({
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: Date.now() + ((data.expires_in || 3600) - 60) * 1000,
+    user: data.user,
+  });
+  return sessao;
+}
+
+let renovando = null;
+async function renovarSessao() {
+  if (!sessao || !sessao.refresh_token) throw new Error('sem sessão');
+  if (!renovando) {
+    renovando = authToken({ refresh_token: sessao.refresh_token }, 'refresh_token')
+      .finally(() => { renovando = null; });
+  }
+  return renovando;
+}
+
+async function tokenValido() {
+  if (!sessao) throw new Error('sem sessão');
+  if (Date.now() > sessao.expires_at) await renovarSessao();
+  return sessao.access_token;
+}
+
+const api = async (method, table, body = null, filter = '', tentativa = 0) => {
+  let token;
+  try { token = await tokenValido(); } catch (e) { sessaoExpirada(); throw e; }
+  const headers = {
+    apikey: SUPA_KEY,
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+    Accept: 'application/json',
+  };
+  const res = await fetch(`${SUPA_URL}/rest/v1/${table}${filter}`, {
+    method, headers, body: body ? JSON.stringify(body) : null,
+  });
+  if (res.status === 401 && tentativa === 0) {
+    try { await renovarSessao(); } catch (e) { sessaoExpirada(); throw e; }
+    return api(method, table, body, filter, 1);
+  }
+  if (!res.ok) throw new Error(await res.text());
   const text = await res.text();
   return text ? JSON.parse(text) : [];
 };
+
 
 // ══════════════════════════════════════════════════════════════════
 // ETAPAS MODELO — RI DE BIGUAÇU + PROCEDIMENTOS EXTRAJUDICIAIS
@@ -784,32 +880,86 @@ let tipoFiltro = null;
 // ══════════════════════════════════════════════════════════════════
 document.getElementById('login-senha').addEventListener('keydown', e => { if (e.key === 'Enter') fazerLogin(); });
 
-async function fazerLogin() {
-  const email = document.getElementById('login-email').value.trim();
-  const senha = document.getElementById('login-senha').value.trim();
-  if (!email || !senha) return;
-  try {
-    const res = await api('GET', 'usuarios', null, `?email=eq.${encodeURIComponent(email)}&senha=eq.${encodeURIComponent(senha)}`);
-    if (!res.length) { document.getElementById('erro-login').style.display = 'block'; return; }
-    usuarioLogado = res[0];
-    document.getElementById('tela-login').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    document.getElementById('navbar-user').textContent = usuarioLogado.nome;
-    await carregarProcessos();
-    renderPainel();
-  } catch(e) {
-    document.getElementById('erro-login').style.display = 'block';
-    document.getElementById('erro-login').textContent = 'Erro de conexão. Tente novamente.';
-  }
+let perfis = [];
+
+function erroLogin(msg) {
+  const el = document.getElementById('erro-login');
+  el.textContent = msg;
+  el.style.display = 'block';
 }
 
-function fazerLogout() {
+async function fazerLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const senha = document.getElementById('login-senha').value;
+  document.getElementById('erro-login').style.display = 'none';
+  if (!email || !senha) return;
+  try {
+    await authToken({ email, password: senha }, 'password');
+  } catch (e) {
+    erroLogin(e.status === 400 ? 'E-mail ou senha incorretos.' : 'Erro de conexão. Tente novamente.');
+    return;
+  }
+  document.getElementById('login-senha').value = '';
+  await entrarNoSistema();
+}
+
+async function entrarNoSistema() {
+  try {
+    perfis = await api('GET', 'perfis', null, '?select=id,nome,email,papel,ativo&ativo=eq.true&order=nome.asc');
+  } catch (e) { perfis = []; }
+  const eu = perfis.find(p => sessao && sessao.user && p.id === sessao.user.id);
+  if (!eu) {
+    gravarSessao(null);
+    erroLogin('Seu usuário ainda não foi liberado no sistema.');
+    return;
+  }
+  usuarioLogado = eu;
+  document.getElementById('tela-login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('navbar-user').textContent = eu.nome + (eu.papel === 'admin' ? ' · administrador' : '');
+  document.getElementById('sidebar-admin').style.display = eu.papel === 'admin' ? 'block' : 'none';
+  await carregarProcessos();
+  renderView();
+  atualizarBadgeEmails();
+}
+
+async function fazerLogout() {
+  try {
+    if (sessao) await fetch(`${SUPA_URL}/auth/v1/logout`, {
+      method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${sessao.access_token}` },
+    });
+  } catch (e) {}
+  sairDaTela();
+}
+
+function sairDaTela() {
+  gravarSessao(null);
   usuarioLogado = null;
+  processos = [];
+  fecharModal();
   document.getElementById('app').style.display = 'none';
   document.getElementById('tela-login').style.display = 'flex';
   document.getElementById('login-senha').value = '';
   document.getElementById('erro-login').style.display = 'none';
+  document.getElementById('content-area').innerHTML = '';
 }
+
+function sessaoExpirada() {
+  if (!usuarioLogado) { gravarSessao(null); return; }
+  sairDaTela();
+  erroLogin('Sua sessão expirou. Entre novamente.');
+}
+
+// Mantém o login no mesmo aparelho até clicar em "Sair"
+(async () => {
+  sessao = lerSessao();
+  if (!sessao) return;
+  try { await tokenValido(); await entrarNoSistema(); } catch (e) { gravarSessao(null); }
+})();
+
+// Atualiza o contador de e-mails a cada 5 minutos
+setInterval(() => { if (usuarioLogado) atualizarBadgeEmails(); }, 5 * 60 * 1000);
+
 
 // ══════════════════════════════════════════════════════════════════
 // CARREGAR DADOS
@@ -837,7 +987,7 @@ function mostrarPainel(el, view) {
   if (el) el.classList.add('ativo');
   tipoFiltro = null;
   viewAtual = view || el.dataset.view;
-  renderPainel();
+  renderView();
 }
 
 function filtrarTipo(tipo, el) {
@@ -919,9 +1069,7 @@ function renderPainel() {
       </select>
       <select id="filtro-resp" onchange="filtrarTabela()">
         <option value="">Todos os responsáveis</option>
-        <option>Alan</option>
-        <option>Beatriz</option>
-        <option>Gabriela</option>
+        ${opcoesResponsavel('')}
       </select>
     </div>
 
@@ -954,11 +1102,11 @@ function renderLinhas(lista) {
     const atrasado = p.prazo_final && new Date(p.prazo_final) < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
     const prazoFmt = p.prazo_final ? new Date(p.prazo_final + 'T00:00:00').toLocaleDateString('pt-BR') : '—';
     return `<tr>
-      <td class="td-cliente"><span class="link-processo" onclick="abrirProcesso('${p.id}')">${p.cliente}</span></td>
+      <td class="td-cliente"><span class="link-processo" onclick="abrirProcesso('${p.id}')">${esc(p.cliente)}</span></td>
       <td><span class="badge badge-tipo">${p.tipo}</span></td>
-      <td style="color:var(--texto-sec);font-size:12px">${p.imovel || '—'}</td>
-      <td style="font-size:12px;font-family:monospace">${p.numero_protocolo || '—'}</td>
-      <td style="font-size:12px">${p.responsavel || '—'}</td>
+      <td style="color:var(--texto-sec);font-size:12px">${esc(p.imovel) || '—'}</td>
+      <td style="font-size:12px;font-family:monospace">${esc(p.numero_protocolo) || '—'}</td>
+      <td style="font-size:12px">${esc(p.responsavel) || '—'}</td>
       <td class="${atrasado ? 'data-vencida' : ''}">${atrasado ? '⚠ ' : ''}${prazoFmt}</td>
       <td>${badgeStatus(p.status_geral)}</td>
       <td><div class="acoes-td">
@@ -1012,7 +1160,7 @@ function abrirModalNovo() {
             <div class="form-group">
               <label>Responsável</label>
               <select id="np-resp">
-                <option>Alan</option><option>Beatriz</option><option>Gabriela</option>
+                ${opcoesResponsavel(usuarioLogado ? usuarioLogado.nome : '')}
               </select>
             </div>
           </div>
@@ -1043,6 +1191,10 @@ function abrirModalNovo() {
               <label>Prazo Final</label>
               <input type="date" id="np-prazo">
             </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Matrícula(s)</label><input type="text" id="np-matricula" placeholder="Ex.: 41.111"></div>
+            <div class="form-group"><label>Pasta no OneDrive (link)</label><input type="url" id="np-pasta" placeholder="Cole o link da pasta"></div>
           </div>
           <div class="form-group">
             <label>Observações</label>
@@ -1078,6 +1230,8 @@ async function salvarNovoProcesso() {
     data_abertura: document.getElementById('np-abertura').value || null,
     prazo_final: document.getElementById('np-prazo').value || null,
     observacoes: document.getElementById('np-obs').value.trim() || null,
+    matricula: document.getElementById('np-matricula').value.trim() || null,
+    pasta_onedrive: document.getElementById('np-pasta').value.trim() || null,
     status_geral: 'Não iniciado',
     created_by: usuarioLogado.nome,
   };
@@ -1095,12 +1249,12 @@ async function salvarNovoProcesso() {
       status: 'Não iniciado',
     }));
     if (etapas.length) {
-      for (const et of etapas) await api('POST', 'etapas', et);
+      await api('POST', 'etapas', etapas);
     }
 
     fecharModal();
     await carregarProcessos();
-    renderPainel();
+    renderView();
     toast('Processo cadastrado com sucesso!', 'ok');
     setTimeout(() => abrirProcesso(proc.id), 400);
   } catch(e) {
@@ -1125,7 +1279,7 @@ async function abrirProcesso(id) {
     <div class="etapa-item">
       <div class="etapa-header" onclick="toggleEtapa('etapa-body-${e.id}')">
         <div class="etapa-num ${numClass}">${numIcon}</div>
-        <div class="etapa-desc">${e.descricao}</div>
+        <div class="etapa-desc">${esc(e.descricao)}</div>
         <div class="etapa-prazo-ref">${e.prazo_referencia || ''}</div>
         ${badgeStatus(e.status)}
         ${atrasada ? '<span style="color:var(--vermelho);font-size:12px;font-weight:700">⚠</span>' : ''}
@@ -1154,20 +1308,20 @@ async function abrirProcesso(id) {
         <div class="etapa-grid">
           <div class="etapa-field">
             <label>Protocolo / Documento</label>
-            <input type="text" id="ei-prot-${e.id}" value="${e.protocolo_doc||''}">
+            <input type="text" id="ei-prot-${e.id}" value="${esc(e.protocolo_doc)}">
           </div>
           <div class="etapa-field">
             <label>Responsável</label>
-            <input type="text" id="ei-resp-${e.id}" value="${e.responsavel||''}">
+            <input type="text" id="ei-resp-${e.id}" value="${esc(e.responsavel)}">
           </div>
           <div class="etapa-field" style="grid-column:span 2">
             <label>Exigência / Pendência</label>
-            <input type="text" id="ei-exig-${e.id}" value="${e.exigencia||''}" placeholder="Descreva se houver exigência pendente">
+            <input type="text" id="ei-exig-${e.id}" value="${esc(e.exigencia)}" placeholder="Descreva se houver exigência pendente">
           </div>
         </div>
         <div class="etapa-field" style="margin-top:8px">
           <label>Observação / Despacho</label>
-          <textarea id="ei-obs-${e.id}" rows="2" style="resize:vertical;width:100%;padding:7px 10px;border:1.5px solid var(--cinza-bd);border-radius:6px;font-family:Inter,sans-serif;font-size:12px">${e.observacao||''}</textarea>
+          <textarea id="ei-obs-${e.id}" rows="2" style="resize:vertical;width:100%;padding:7px 10px;border:1.5px solid var(--cinza-bd);border-radius:6px;font-family:Inter,sans-serif;font-size:12px">${esc(e.observacao)}</textarea>
         </div>
         <div style="margin-top:10px;text-align:right">
           <button class="btn btn-sm btn-verde" onclick="salvarEtapa('${e.id}','${id}')">Salvar etapa</button>
@@ -1181,8 +1335,8 @@ async function abrirProcesso(id) {
       <div class="modal" style="max-width:860px">
         <div class="modal-header">
           <div>
-            <h2>${proc.cliente}</h2>
-            <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${proc.tipo}</div>
+            <h2>${esc(proc.cliente)}</h2>
+            <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(proc.tipo)}</div>
           </div>
           <button class="btn-fechar" onclick="fecharModal()">✕</button>
         </div>
@@ -1193,7 +1347,7 @@ async function abrirProcesso(id) {
             <div class="form-group"><label>Tipo</label><input type="text" id="ep-tipo" value="${proc.tipo}" readonly style="background:#f9f9f9"></div>
             <div class="form-group"><label>Responsável</label>
               <select id="ep-resp">
-                ${['Alan','Beatriz','Gabriela'].map(r=>`<option ${proc.responsavel===r?'selected':''}>${r}</option>`).join('')}
+                ${opcoesResponsavel(proc.responsavel)}
               </select>
             </div>
             <div class="form-group"><label>Status Geral</label>
@@ -1202,17 +1356,24 @@ async function abrirProcesso(id) {
               </select>
             </div>
           </div>
-          <div class="form-group"><label>Imóvel / Descrição</label><input type="text" id="ep-imovel" value="${proc.imovel||''}"></div>
+          <div class="form-group"><label>Imóvel / Descrição</label><input type="text" id="ep-imovel" value="${esc(proc.imovel)}"></div>
           <div class="form-row-3">
-            <div class="form-group"><label>RI Competente</label><input type="text" id="ep-ri" value="${proc.ri_competente||''}"></div>
-            <div class="form-group"><label>Nº Protocolo</label><input type="text" id="ep-prot" value="${proc.numero_protocolo||''}"></div>
-            <div class="form-group"><label>Nº Processo</label><input type="text" id="ep-nproc" value="${proc.numero_processo||''}"></div>
+            <div class="form-group"><label>RI Competente</label><input type="text" id="ep-ri" value="${esc(proc.ri_competente)}"></div>
+            <div class="form-group"><label>Nº Protocolo</label><input type="text" id="ep-prot" value="${esc(proc.numero_protocolo)}"></div>
+            <div class="form-group"><label>Nº Processo</label><input type="text" id="ep-nproc" value="${esc(proc.numero_processo)}"></div>
           </div>
           <div class="form-row">
             <div class="form-group"><label>Data Abertura</label><input type="date" id="ep-abertura" value="${proc.data_abertura||''}"></div>
             <div class="form-group"><label>Prazo Final</label><input type="date" id="ep-prazo" value="${proc.prazo_final||''}"></div>
           </div>
-          <div class="form-group"><label>Observações</label><textarea id="ep-obs" rows="2" style="resize:vertical">${proc.observacoes||''}</textarea></div>
+          <div class="form-row">
+            <div class="form-group"><label>Matrícula(s)</label><input type="text" id="ep-matricula" value="${esc(proc.matricula)}"></div>
+            <div class="form-group"><label>Pasta no OneDrive (link)</label>
+              <div style="display:flex;gap:6px"><input type="url" id="ep-pasta" value="${esc(proc.pasta_onedrive)}" placeholder="Cole o link da pasta">
+              ${proc.pasta_onedrive ? `<a class="btn btn-sm btn-outline" href="${esc(proc.pasta_onedrive)}" target="_blank" rel="noopener">Abrir</a>` : ''}</div>
+            </div>
+          </div>
+          <div class="form-group"><label>Observações</label><textarea id="ep-obs" rows="2" style="resize:vertical">${esc(proc.observacoes)}</textarea></div>
           <div style="text-align:right;margin-bottom:8px">
             <button class="btn btn-sm btn-ouro" onclick="salvarDadosProcesso('${id}')">Salvar dados do processo</button>
           </div>
@@ -1220,6 +1381,18 @@ async function abrirProcesso(id) {
           <!-- Etapas -->
           <div class="form-section-title">Etapas do Procedimento (${etapas.length})</div>
           <div class="etapas-lista">${etapasHtml || '<p style="color:var(--texto-sec);font-size:13px">Nenhuma etapa cadastrada.</p>'}</div>
+
+          <!-- Andamentos -->
+          <div class="form-section-title">Andamentos e anotações</div>
+          <div class="and-novo">
+            <div class="form-row" style="grid-template-columns:160px 1fr">
+              <div class="form-group"><label>Data</label><input type="date" id="and-data" value="${hojeISO()}"></div>
+              <div class="form-group"><label>Título</label><input type="text" id="and-titulo" placeholder="Ex.: Nota de exigência recebida"></div>
+            </div>
+            <div class="form-group"><label>Anotação</label><textarea id="and-texto" rows="3" style="resize:vertical"></textarea></div>
+            <div style="text-align:right"><button class="btn btn-sm btn-ouro" onclick="salvarAndamento('${id}')">Registrar andamento</button></div>
+          </div>
+          <div id="andamentos-lista"><div class="loading"><span class="spinner"></span> Carregando...</div></div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-outline" onclick="fecharModal()">Fechar</button>
@@ -1227,6 +1400,7 @@ async function abrirProcesso(id) {
       </div>
     </div>`;
   document.body.insertAdjacentHTML('beforeend', html);
+  carregarAndamentosProcesso(id);
 }
 
 function toggleEtapa(id) {
@@ -1263,12 +1437,14 @@ async function salvarDadosProcesso(id) {
     data_abertura: document.getElementById('ep-abertura').value || null,
     prazo_final: document.getElementById('ep-prazo').value || null,
     observacoes: document.getElementById('ep-obs').value.trim() || null,
+    matricula: document.getElementById('ep-matricula').value.trim() || null,
+    pasta_onedrive: document.getElementById('ep-pasta').value.trim() || null,
     updated_at: new Date().toISOString(),
   };
   try {
     await api('PATCH', 'processos', body, `?id=eq.${id}`);
     await carregarProcessos();
-    renderPainel();
+    renderView();
     toast('Processo atualizado!', 'ok');
   } catch(e) { toast('Erro ao salvar.', 'erro'); }
 }
@@ -1279,10 +1455,440 @@ async function excluirProcesso(id) {
     await api('DELETE', 'etapas', null, `?processo_id=eq.${id}`);
     await api('DELETE', 'processos', null, `?id=eq.${id}`);
     await carregarProcessos();
-    renderPainel();
+    renderView();
     toast('Processo excluído.', 'ok');
   } catch(e) { toast('Erro ao excluir.', 'erro'); }
 }
+
+// ══════════════════════════════════════════════════════════════════
+// UTILITÁRIOS
+// ══════════════════════════════════════════════════════════════════
+function esc(v) {
+  if (v === null || v === undefined) return '';
+  return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function hojeISO() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+function fmtData(v) {
+  if (!v) return '—';
+  const d = String(v).length === 10 ? new Date(v + 'T00:00:00') : new Date(v);
+  return d.toLocaleDateString('pt-BR');
+}
+function fmtDataHora(v) {
+  if (!v) return '—';
+  return new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function brl(n) {
+  return (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+function num(v) {
+  if (typeof v === 'number') return v;
+  v = String(v || '').replace(/[R$\s]/g, '');
+  if (!v) return 0;
+  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+  return Number(v) || 0;
+}
+function opcoesResponsavel(atual) {
+  const nomes = perfis.map(p => p.nome);
+  if (atual && !nomes.includes(atual)) nomes.push(atual);
+  return nomes.map(n => `<option ${n === atual ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+function nomeProcesso(id) {
+  const p = processos.find(x => x.id === id);
+  return p ? `${p.cliente} — ${p.tipo}` : '';
+}
+function carregandoHtml() {
+  return '<div class="loading"><span class="spinner"></span> Carregando...</div>';
+}
+
+function renderView() {
+  if (viewAtual === 'emails') return renderEmails();
+  if (viewAtual === 'admin' && usuarioLogado && usuarioLogado.papel === 'admin') return renderAdmin();
+  renderPainel();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ANDAMENTOS
+// ══════════════════════════════════════════════════════════════════
+let procAberto = null;
+
+async function carregarAndamentosProcesso(id) {
+  procAberto = id;
+  const box = document.getElementById('andamentos-lista');
+  if (!box) return;
+  try {
+    const lista = await api('GET', 'andamentos', null, `?processo_id=eq.${id}&order=data.desc`);
+    box.innerHTML = lista.length
+      ? lista.map(a => cardAndamento(a, false)).join('')
+      : '<p class="vazio">Nenhum andamento registrado.</p>';
+  } catch (e) {
+    box.innerHTML = '<p class="vazio">Erro ao carregar os andamentos.</p>';
+  }
+}
+
+function cardAndamento(a, naCaixa) {
+  const origem = a.origem === 'email' ? '📨 E-mail recebido' : a.origem === 'sistema' ? '⚙️ Sistema' : '✍️ Anotação';
+  const data = a.origem === 'manual' ? fmtData(a.data) : fmtDataHora(a.data);
+
+  let vinculo = '';
+  if (naCaixa) {
+    vinculo = a.processo_id
+      ? `<div class="and-proc">Processo: <span class="link-processo" onclick="abrirProcesso('${a.processo_id}')">${esc(nomeProcesso(a.processo_id))}</span></div>`
+      : `<div class="and-proc">Sem processo identificado:
+          <select onchange="vincularEmail('${a.id}', this.value)">
+            <option value="">Vincular a um processo…</option>
+            ${processos.map(p => `<option value="${p.id}">${esc(p.cliente)} — ${esc(p.tipo)}</option>`).join('')}
+          </select></div>`;
+  }
+
+  let conferencia = '';
+  if (a.origem === 'email') {
+    conferencia = a.conferido
+      ? `<span class="and-ok">✔ Conferido por ${esc(a.conferido_por)} em ${fmtDataHora(a.conferido_em)}</span>`
+      : `<button class="btn btn-sm btn-verde" onclick="conferirEmail('${a.id}')">Marcar como conferido</button>`;
+  }
+  const link = a.gmail_link ? `<a href="${esc(a.gmail_link)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">Abrir no Gmail</a>` : '';
+  const excluir = a.origem === 'manual' ? `<button class="btn btn-sm btn-danger" onclick="excluirAndamento('${a.id}')">Excluir</button>` : '';
+
+  return `<div class="and-item ${a.origem === 'email' && !a.conferido ? 'pendente' : ''}">
+    <div class="and-topo"><span class="and-origem">${origem}</span><span>${data}</span>${a.autor ? `<span>· ${esc(a.autor)}</span>` : ''}</div>
+    ${a.titulo ? `<div class="and-titulo">${esc(a.titulo)}</div>` : ''}
+    ${a.remetente ? `<div class="and-rem">De: ${esc(a.remetente)}</div>` : ''}
+    ${vinculo}
+    ${a.texto ? `<div class="and-texto">${esc(a.texto)}</div>` : ''}
+    <div class="and-acoes">${link}${conferencia}${excluir}</div>
+  </div>`;
+}
+
+async function salvarAndamento(processoId) {
+  const titulo = document.getElementById('and-titulo').value.trim();
+  const texto = document.getElementById('and-texto').value.trim();
+  const data = document.getElementById('and-data').value || hojeISO();
+  if (!titulo && !texto) { toast('Escreva o andamento antes de registrar.', 'erro'); return; }
+  try {
+    await api('POST', 'andamentos', {
+      processo_id: processoId, origem: 'manual', titulo: titulo || null, texto: texto || null,
+      data: `${data}T12:00:00-03:00`, autor: usuarioLogado.nome, conferido: true,
+    });
+    document.getElementById('and-titulo').value = '';
+    document.getElementById('and-texto').value = '';
+    toast('Andamento registrado!', 'ok');
+    carregarAndamentosProcesso(processoId);
+  } catch (e) { toast('Erro ao registrar o andamento.', 'erro'); }
+}
+
+async function excluirAndamento(id) {
+  if (!confirm('Excluir esta anotação?')) return;
+  try {
+    await api('DELETE', 'andamentos', null, `?id=eq.${id}`);
+    if (procAberto) carregarAndamentosProcesso(procAberto);
+  } catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+async function conferirEmail(id) {
+  try {
+    await api('PATCH', 'andamentos', {
+      conferido: true, conferido_por: usuarioLogado.nome, conferido_em: new Date().toISOString(),
+    }, `?id=eq.${id}`);
+    toast('E-mail conferido.', 'ok');
+    if (document.getElementById('andamentos-lista') && procAberto) carregarAndamentosProcesso(procAberto);
+    if (viewAtual === 'emails') renderEmails();
+    atualizarBadgeEmails();
+  } catch (e) { toast('Erro ao marcar como conferido.', 'erro'); }
+}
+
+async function vincularEmail(id, processoId) {
+  if (!processoId) return;
+  try {
+    await api('PATCH', 'andamentos', { processo_id: processoId }, `?id=eq.${id}`);
+    toast('E-mail vinculado ao processo.', 'ok');
+    renderEmails();
+  } catch (e) { toast('Erro ao vincular.', 'erro'); }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// E-MAILS A CONFERIR
+// ══════════════════════════════════════════════════════════════════
+async function atualizarBadgeEmails() {
+  try {
+    const r = await api('GET', 'andamentos', null, '?select=id&origem=eq.email&conferido=eq.false');
+    const b = document.getElementById('badge-emails');
+    b.textContent = r.length;
+    b.style.display = r.length ? '' : 'none';
+  } catch (e) {}
+}
+
+async function renderEmails() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try {
+    const [pend, feitos] = await Promise.all([
+      api('GET', 'andamentos', null, '?origem=eq.email&conferido=eq.false&order=data.desc'),
+      api('GET', 'andamentos', null, '?origem=eq.email&conferido=eq.true&order=conferido_em.desc&limit=20'),
+    ]);
+    if (viewAtual !== 'emails') return;
+    area.innerHTML = `
+      <div class="section-header"><div>
+        <div class="section-title">E-mails a conferir</div>
+        <div class="section-sub">Mensagens de cartórios registradas automaticamente. Confira e marque como conferido.</div>
+      </div></div>
+      ${pend.length ? pend.map(a => cardAndamento(a, true)).join('')
+        : '<div class="empty-state"><div class="icon">✅</div><h3>Nada pendente</h3><p>Todos os e-mails recebidos foram conferidos.</p></div>'}
+      ${feitos.length ? `<div class="form-section-title" style="margin-top:28px">Conferidos recentemente</div>${feitos.map(a => cardAndamento(a, true)).join('')}` : ''}`;
+    const b = document.getElementById('badge-emails');
+    b.textContent = pend.length;
+    b.style.display = pend.length ? '' : 'none';
+  } catch (e) {
+    area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os e-mails</h3></div>';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ADMINISTRATIVO (somente administrador — o banco também bloqueia)
+// ══════════════════════════════════════════════════════════════════
+let fin = { c: [], r: [], d: [] };
+
+async function carregarFinanceiro() {
+  const [c, r, d] = await Promise.all([
+    api('GET', 'contratos', null, '?order=data_contrato.desc.nullslast,created_at.desc'),
+    api('GET', 'recebimentos', null, '?order=data.asc'),
+    api('GET', 'despesas', null, '?order=data.asc'),
+  ]);
+  fin = { c, r, d };
+}
+
+function resumoContrato(ct) {
+  const recebido = fin.r.filter(x => x.contrato_id === ct.id).reduce((s, x) => s + Number(x.valor), 0);
+  const desp = fin.d.filter(x => x.contrato_id === ct.id);
+  const ressarcir = desp.filter(x => x.reembolsavel && !x.reembolsado).reduce((s, x) => s + Number(x.valor), 0);
+  const despesas = desp.reduce((s, x) => s + Number(x.valor), 0);
+  return { recebido, aReceber: Math.max(0, Number(ct.valor_total) - recebido), ressarcir, despesas };
+}
+
+async function renderAdmin() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try { await carregarFinanceiro(); }
+  catch (e) { area.innerHTML = '<div class="empty-state"><h3>Acesso não autorizado ou erro de conexão</h3></div>'; return; }
+  if (viewAtual !== 'admin') return;
+
+  const tot = fin.c.reduce((t, ct) => {
+    const r = resumoContrato(ct);
+    t.contratado += Number(ct.valor_total); t.recebido += r.recebido; t.aReceber += r.aReceber; t.ressarcir += r.ressarcir;
+    return t;
+  }, { contratado: 0, recebido: 0, aReceber: 0, ressarcir: 0 });
+
+  area.innerHTML = `
+    <div class="resumo-grid">
+      <div class="resumo-card"><div class="label">Contratado</div><div class="valor valor-fin">${brl(tot.contratado)}</div><div class="sub">${fin.c.length} contrato(s)</div></div>
+      <div class="resumo-card ok"><div class="label">Recebido</div><div class="valor valor-fin">${brl(tot.recebido)}</div></div>
+      <div class="resumo-card aviso"><div class="label">A receber</div><div class="valor valor-fin">${brl(tot.aReceber)}</div></div>
+      <div class="resumo-card alerta"><div class="label">Cliente deve ressarcir</div><div class="valor valor-fin">${brl(tot.ressarcir)}</div><div class="sub">Despesas pagas pelo escritório</div></div>
+    </div>
+    <div class="section-header">
+      <div><div class="section-title">Contratos e honorários</div><div class="section-sub">Visível somente para o administrador.</div></div>
+      <button class="btn btn-ouro" onclick="abrirContrato(null)">+ Novo contrato</button>
+    </div>
+    <div class="filtros"><input type="text" id="filtro-fin" placeholder="Buscar cliente..." oninput="filtrarContratos()"></div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Cliente</th><th>Processo</th><th>Data</th><th>Valor</th><th>Recebido</th><th>A receber</th><th>A ressarcir</th><th></th></tr></thead>
+      <tbody id="tbody-fin">${linhasContratos(fin.c)}</tbody>
+    </table></div>`;
+}
+
+function linhasContratos(lista) {
+  if (!lista.length) return '<tr><td colspan="8"><div class="empty-state"><div class="icon">💼</div><h3>Nenhum contrato lançado</h3><p>Clique em "+ Novo contrato".</p></div></td></tr>';
+  return lista.map(ct => {
+    const r = resumoContrato(ct);
+    return `<tr>
+      <td class="td-cliente"><span class="link-processo" onclick="abrirContrato('${ct.id}')">${esc(ct.cliente)}</span></td>
+      <td style="font-size:12px;color:var(--texto-sec)">${esc(nomeProcesso(ct.processo_id) || ct.descricao || '—')}</td>
+      <td style="font-size:12px">${fmtData(ct.data_contrato)}</td>
+      <td>${brl(ct.valor_total)}</td>
+      <td style="color:var(--verde)">${brl(r.recebido)}</td>
+      <td style="color:${r.aReceber > 0 ? 'var(--amarelo)' : 'var(--texto-sec)'};font-weight:600">${brl(r.aReceber)}</td>
+      <td style="color:${r.ressarcir > 0 ? 'var(--vermelho)' : 'var(--texto-sec)'};font-weight:600">${brl(r.ressarcir)}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="abrirContrato('${ct.id}')">Ver</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarContratos() {
+  const q = document.getElementById('filtro-fin').value.trim().toLowerCase();
+  document.getElementById('tbody-fin').innerHTML = linhasContratos(fin.c.filter(ct => (ct.cliente || '').toLowerCase().includes(q)));
+}
+
+function abrirContrato(id) {
+  const ct = id ? fin.c.find(x => x.id === id) : {};
+  if (id && !ct) return;
+  const r = id ? resumoContrato(ct) : null;
+  const recs = id ? fin.r.filter(x => x.contrato_id === id) : [];
+  const desps = id ? fin.d.filter(x => x.contrato_id === id) : [];
+
+  const procOpts = `<option value="">— sem vínculo —</option>` + processos.map(p =>
+    `<option value="${p.id}" ${ct.processo_id === p.id ? 'selected' : ''}>${esc(p.cliente)} — ${esc(p.tipo)}</option>`).join('');
+
+  const blocoFinanceiro = !id ? '<p class="vazio" style="margin-top:12px">Salve o contrato para lançar recebimentos e despesas.</p>' : `
+    <div class="fin-resumo">
+      <div><span>Valor</span><b>${brl(ct.valor_total)}</b></div>
+      <div><span>Recebido</span><b style="color:var(--verde)">${brl(r.recebido)}</b></div>
+      <div><span>A receber</span><b style="color:var(--amarelo)">${brl(r.aReceber)}</b></div>
+      <div><span>A ressarcir</span><b style="color:var(--vermelho)">${brl(r.ressarcir)}</b></div>
+    </div>
+
+    <div class="form-section-title">Recebimentos</div>
+    ${recs.length ? `<table class="fin-tab"><tbody>${recs.map(x => `<tr>
+      <td>${fmtData(x.data)}</td><td><b>${brl(x.valor)}</b></td><td>${esc(x.forma)}</td><td>${esc(x.observacao)}</td>
+      <td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="excluirFin('recebimentos','${x.id}','${id}')">✕</button></td></tr>`).join('')}</tbody></table>`
+      : '<p class="vazio">Nenhum recebimento lançado.</p>'}
+    <div class="fin-linha">
+      <input type="date" id="rec-data" value="${hojeISO()}">
+      <input type="text" id="rec-valor" inputmode="decimal" placeholder="Valor (ex.: 1.500,00)">
+      <input type="text" id="rec-forma" placeholder="Forma (Pix, boleto...)">
+      <input type="text" id="rec-obs" placeholder="Observação">
+      <button class="btn btn-sm btn-verde" onclick="lancarRecebimento('${id}')">Lançar</button>
+    </div>
+
+    <div class="form-section-title">Despesas pagas pelo escritório</div>
+    ${desps.length ? `<table class="fin-tab"><tbody>${desps.map(x => `<tr>
+      <td>${fmtData(x.data)}</td><td>${esc(x.descricao)}</td><td><b>${brl(x.valor)}</b></td>
+      <td>${!x.reembolsavel ? '<span class="tag">Não reembolsável</span>'
+        : x.reembolsado ? `<span class="tag ok">Ressarcida em ${fmtData(x.data_reembolso)}</span>`
+        : `<button class="btn btn-sm btn-outline" onclick="marcarRessarcida('${x.id}','${id}')">Marcar ressarcida</button>`}</td>
+      <td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="excluirFin('despesas','${x.id}','${id}')">✕</button></td></tr>`).join('')}</tbody></table>`
+      : '<p class="vazio">Nenhuma despesa lançada.</p>'}
+    <div class="fin-linha">
+      <input type="date" id="desp-data" value="${hojeISO()}">
+      <input type="text" id="desp-desc" placeholder="Descrição (emolumentos, certidões, ITBI...)" style="flex:2">
+      <input type="text" id="desp-valor" inputmode="decimal" placeholder="Valor">
+      <label class="chk"><input type="checkbox" id="desp-reemb" checked> Cliente ressarce</label>
+      <button class="btn btn-sm btn-verde" onclick="lancarDespesa('${id}')">Lançar</button>
+    </div>`;
+
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:860px">
+        <div class="modal-header">
+          <div><h2>${id ? esc(ct.cliente) : 'Novo contrato'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Administrativo · restrito</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-section-title">Dados do contrato</div>
+          <div class="form-row">
+            <div class="form-group"><label>Processo vinculado</label><select id="ct-proc" onchange="preencherClienteContrato()">${procOpts}</select></div>
+            <div class="form-group"><label>Cliente *</label><input type="text" id="ct-cliente" value="${esc(ct.cliente)}"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Data do contrato</label><input type="date" id="ct-data" value="${esc(ct.data_contrato || (id ? '' : hojeISO()))}"></div>
+            <div class="form-group"><label>Valor total (R$)</label><input type="text" id="ct-valor" inputmode="decimal" value="${id ? esc(Number(ct.valor_total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}" placeholder="Ex.: 8.000,00"></div>
+            <div class="form-group"><label>Forma de pagamento</label><input type="text" id="ct-forma" value="${esc(ct.forma_pagamento)}" placeholder="Ex.: entrada + 4 parcelas"></div>
+          </div>
+          <div class="form-group"><label>Objeto / descrição</label><input type="text" id="ct-desc" value="${esc(ct.descricao)}"></div>
+          <div class="form-group"><label>Observações</label><textarea id="ct-obs" rows="2" style="resize:vertical">${esc(ct.observacoes)}</textarea></div>
+          <div style="text-align:right">
+            ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirContrato('${id}')">Excluir contrato</button>` : ''}
+            <button class="btn btn-sm btn-ouro" onclick="salvarContrato(${id ? `'${id}'` : 'null'})">Salvar contrato</button>
+          </div>
+          ${blocoFinanceiro}
+        </div>
+        <div class="modal-footer"><button class="btn btn-outline" onclick="fecharModal()">Fechar</button></div>
+      </div>
+    </div>`);
+}
+
+function preencherClienteContrato() {
+  const p = processos.find(x => x.id === document.getElementById('ct-proc').value);
+  const campo = document.getElementById('ct-cliente');
+  if (p && !campo.value.trim()) campo.value = p.cliente;
+}
+
+async function recarregarContrato(id) {
+  await carregarFinanceiro();
+  if (viewAtual === 'admin') renderAdmin();
+  if (id) abrirContrato(id);
+}
+
+async function salvarContrato(id) {
+  const body = {
+    processo_id: document.getElementById('ct-proc').value || null,
+    cliente: document.getElementById('ct-cliente').value.trim(),
+    data_contrato: document.getElementById('ct-data').value || null,
+    valor_total: num(document.getElementById('ct-valor').value),
+    forma_pagamento: document.getElementById('ct-forma').value.trim() || null,
+    descricao: document.getElementById('ct-desc').value.trim() || null,
+    observacoes: document.getElementById('ct-obs').value.trim() || null,
+  };
+  if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
+  try {
+    let novoId = id;
+    if (id) await api('PATCH', 'contratos', body, `?id=eq.${id}`);
+    else { const r = await api('POST', 'contratos', body); novoId = r[0].id; }
+    toast('Contrato salvo!', 'ok');
+    await recarregarContrato(novoId);
+  } catch (e) { toast('Erro ao salvar o contrato.', 'erro'); }
+}
+
+async function excluirContrato(id) {
+  if (!confirm('Excluir este contrato com todos os recebimentos e despesas? Esta ação não pode ser desfeita.')) return;
+  try {
+    await api('DELETE', 'contratos', null, `?id=eq.${id}`);
+    fecharModal();
+    toast('Contrato excluído.', 'ok');
+    renderAdmin();
+  } catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+async function lancarRecebimento(contratoId) {
+  const valor = num(document.getElementById('rec-valor').value);
+  if (!valor) { toast('Informe o valor recebido.', 'erro'); return; }
+  try {
+    await api('POST', 'recebimentos', {
+      contrato_id: contratoId, valor,
+      data: document.getElementById('rec-data').value || hojeISO(),
+      forma: document.getElementById('rec-forma').value.trim() || null,
+      observacao: document.getElementById('rec-obs').value.trim() || null,
+    });
+    toast('Recebimento lançado!', 'ok');
+    await recarregarContrato(contratoId);
+  } catch (e) { toast('Erro ao lançar.', 'erro'); }
+}
+
+async function lancarDespesa(contratoId) {
+  const valor = num(document.getElementById('desp-valor').value);
+  const descricao = document.getElementById('desp-desc').value.trim();
+  if (!valor || !descricao) { toast('Informe a descrição e o valor da despesa.', 'erro'); return; }
+  try {
+    await api('POST', 'despesas', {
+      contrato_id: contratoId, valor, descricao,
+      data: document.getElementById('desp-data').value || hojeISO(),
+      reembolsavel: document.getElementById('desp-reemb').checked,
+    });
+    toast('Despesa lançada!', 'ok');
+    await recarregarContrato(contratoId);
+  } catch (e) { toast('Erro ao lançar.', 'erro'); }
+}
+
+async function marcarRessarcida(despesaId, contratoId) {
+  try {
+    await api('PATCH', 'despesas', { reembolsado: true, data_reembolso: hojeISO() }, `?id=eq.${despesaId}`);
+    toast('Despesa marcada como ressarcida.', 'ok');
+    await recarregarContrato(contratoId);
+  } catch (e) { toast('Erro ao atualizar.', 'erro'); }
+}
+
+async function excluirFin(tabela, itemId, contratoId) {
+  if (!confirm('Excluir este lançamento?')) return;
+  try {
+    await api('DELETE', tabela, null, `?id=eq.${itemId}`);
+    await recarregarContrato(contratoId);
+  } catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
 
 // ══════════════════════════════════════════════════════════════════
 // TOAST
@@ -1297,4 +1903,3 @@ function toast(msg, tipo = '') {
 </script>
 </body>
 </html>
-EOF
