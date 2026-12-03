@@ -18,7 +18,7 @@
  * Depois, execute uma vez a função "instalar" e autorize o acesso.
  */
 
-const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas'];
+const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes'];
 const PALAVRAS_CARTORIO = [
   'registro de imóveis', 'registro de imoveis', 'registro de imóvel', 'cartório', 'cartorio',
   'ofício', 'oficio', 'serventia', 'tabelionato', 'tabelião', 'tabeliao', 'registrador',
@@ -68,8 +68,9 @@ function soDigitos_(s) { return String(s || '').replace(/\D/g, ''); }
 function numerosDoProcesso_(p) {
   const lista = [];
   // contexto: palavra que precisa aparecer antes do número (evita confundir com anos e datas)
-  const add = (valor, peso, contexto) => String(valor || '').split(/[,;\/]| e /).forEach(parte => {
-    const d = soDigitos_(parte);
+  // Extrai cada número do campo ("AC015326687; 2º AC015713230" → dois números)
+  const add = (valor, peso, contexto) => (String(valor || '').match(/\d[\d.\-]*\d/g) || []).forEach(trecho => {
+    const d = soDigitos_(trecho);
     if (d.length < 4) return;
     lista.push({ num: d, peso: peso, contexto: contexto || (d.length < 6 ? 'protoc' : null) });
   });
@@ -111,6 +112,8 @@ function verificarEmails() {
   const desde = ultima - 3600; // 1 h de margem
 
   const processos = buscarTudo_('processos'); // também mantém o banco ativo
+  const prazos = supa_('get', 'prazos?select=id,cliente,servico,area,numero_protocolo,finalizado&finalizado=eq.false')
+    .map(z => ({ id: z.id, cliente: z.cliente, tipo: z.servico || z.area, numero_protocolo: z.numero_protocolo, ehPrazo: true }));
   const threads = GmailApp.search('after:' + desde + ' -from:me -in:chats -in:spam -in:trash', 0, 100);
 
   const candidatos = [];
@@ -119,7 +122,7 @@ function verificarEmails() {
     if (m.getFrom().indexOf(Session.getActiveUser().getEmail()) >= 0) return;
     const assunto = m.getSubject() || '(sem assunto)';
     const corpo = m.getPlainBody() || '';
-    const achado = identificarProcesso_(assunto + '\n' + corpo, processos);
+    const achado = identificarProcesso_(assunto + '\n' + corpo, processos) || identificarProcesso_(assunto + '\n' + corpo, prazos);
     if (!achado && !pareceCartorio_(m.getFrom(), assunto)) return;
     candidatos.push({ m: m, th: th, assunto: assunto, corpo: corpo, achado: achado });
   }));
@@ -134,7 +137,8 @@ function verificarEmails() {
 
   if (novos.length) {
     const linhas = novos.map(c => ({
-      processo_id: c.achado ? c.achado.id : null,
+      processo_id: c.achado && !c.achado.p.ehPrazo ? c.achado.id : null,
+      prazo_id: c.achado && c.achado.p.ehPrazo ? c.achado.id : null,
       origem: 'email',
       data: c.m.getDate().toISOString(),
       titulo: c.assunto.slice(0, 300),
@@ -213,6 +217,14 @@ function sincronizarAgenda() {
       data: String(e.prazo_previsto).slice(0, 10),
       titulo: 'Etapa: ' + e.descricao.slice(0, 80) + ' — ' + p.cliente,
       desc: 'Processo: ' + p.cliente + ' — ' + p.tipo + (url ? '\n' + url : ''),
+    };
+  });
+
+  supa_('get', 'prazos?select=id,cliente,servico,area,orgao,numero_protocolo,prazo&finalizado=eq.false&prazo=not.is.null').forEach(z => {
+    desejados['ev:z:' + z.id] = {
+      data: String(z.prazo).slice(0, 10),
+      titulo: 'Prazo: ' + z.cliente + ' — ' + (z.servico || z.area),
+      desc: z.area + (z.orgao ? ' · ' + z.orgao : '') + '\nProtocolo: ' + (z.numero_protocolo || '—') + (url ? '\n' + url : ''),
     };
   });
 
