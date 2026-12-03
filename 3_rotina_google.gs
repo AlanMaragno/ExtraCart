@@ -18,7 +18,7 @@
  * Depois, execute uma vez a função "instalar" e autorize o acesso.
  */
 
-const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes', 'clientes', 'mensagens', 'lancamentos', 'processos_judiciais'];
+const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes', 'clientes', 'mensagens', 'lancamentos', 'processos_judiciais', 'tarefas', 'tarefa_comentarios'];
 const PALAVRAS_CARTORIO = [
   'registro de imóveis', 'registro de imoveis', 'registro de imóvel', 'cartório', 'cartorio',
   'ofício', 'oficio', 'serventia', 'tabelionato', 'tabelião', 'tabeliao', 'registrador',
@@ -159,6 +159,7 @@ function verificarEmails() {
     avisarEquipe_(novos);
   }
   props.setProperty('ULTIMA_VERIFICACAO', String(agora));
+  try { avisarTarefas_(); } catch (e) { console.log('Aviso de tarefas: ' + e.message); }
   console.log('E-mails analisados: ' + threads.length + ' conversas; registrados: ' + novos.length);
 }
 
@@ -182,6 +183,37 @@ function avisarEquipe_(novos) {
     htmlBody: html,
     name: 'Controle Extrajudicial',
   });
+}
+
+// Avisa por e-mail quem recebeu um card novo no quadro de tarefas
+function avisarTarefas_() {
+  const pend = supa_('get', 'tarefas?select=id,titulo,descricao,prazo,prioridade,responsavel_id,criado_por_id,criado_por_nome&notificado=eq.false&status=neq.concluido&responsavel_id=not.is.null');
+  if (!pend.length) return;
+  const pessoas = supa_('get', 'perfis?select=id,nome,email_avisos&ativo=eq.true');
+  const url = cfg_('SISTEMA_URL', false);
+  const porPessoa = {};
+  pend.forEach(t => {
+    if (t.responsavel_id === t.criado_por_id) return; // card criado para si mesmo
+    (porPessoa[t.responsavel_id] = porPessoa[t.responsavel_id] || []).push(t);
+  });
+  Object.keys(porPessoa).forEach(pid => {
+    const p = pessoas.filter(x => x.id === pid)[0];
+    if (!p || !p.email_avisos) return;
+    const ts = porPessoa[pid];
+    const itens = ts.map(t => '<li style="margin-bottom:10px"><b>' + esc_(t.titulo) + '</b>' +
+      (t.prioridade === 'urgente' || t.prioridade === 'alta' ? ' <span style="color:#b91c1c">(' + t.prioridade + ')</span>' : '') + '<br>' +
+      '<span style="color:#5a6e82">De: ' + esc_(t.criado_por_nome || '—') + (t.prazo ? ' · prazo ' + t.prazo.split('-').reverse().join('/') : '') + '</span>' +
+      (t.descricao ? '<br><span>' + esc_(String(t.descricao).slice(0, 400)) + '</span>' : '') + '</li>').join('');
+    MailApp.sendEmail({
+      to: p.email_avisos,
+      subject: '[Controle Extrajudicial] ' + (ts.length === 1 ? 'Nova tarefa: ' + ts[0].titulo : ts.length + ' tarefas novas para você'),
+      htmlBody: '<div style="font-family:Arial,sans-serif;font-size:14px;color:#1c2b3a"><p>Olá, ' + esc_(String(p.nome).split(' ')[0]) + '. Você recebeu:</p><ul>' + itens + '</ul>' +
+        (url ? '<p><a href="' + url + '" style="background:#1a3a5c;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Abrir o quadro de tarefas</a></p>' : '') +
+        '<p style="color:#94a3b8;font-size:12px">Aviso automático do Controle Extrajudicial.</p></div>',
+      name: 'Controle Extrajudicial',
+    });
+  });
+  supa_('patch', 'tarefas?id=in.(' + pend.map(t => t.id).join(',') + ')', { notificado: true }, { Prefer: 'return=minimal' });
 }
 
 function esc_(s) {

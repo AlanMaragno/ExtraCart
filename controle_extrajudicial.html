@@ -388,6 +388,39 @@
 
   .btn-letra { background: rgba(255,255,255,0.1); color: var(--branco); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 4px 9px; font-family: 'Inter', sans-serif; font-weight: 700; cursor: pointer; font-size: 12px; }
   .btn-letra:hover { background: rgba(255,255,255,0.2); }
+
+  .kanban { display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 10px; align-items: start; }
+  .kb-col { background: var(--cinza-bg); border: 1.5px solid var(--cinza-bd); border-radius: 12px; padding: 10px; min-height: 260px; transition: border-color .15s, background .15s; }
+  .kb-col.sobre { border-color: var(--ouro); background: var(--ouro-clar); }
+  .kb-cab { font-weight: 700; font-size: 13px; color: var(--azul); text-transform: uppercase; letter-spacing: .4px; display: flex; justify-content: space-between; margin: 2px 4px 10px; }
+  .kb-cab span { background: var(--branco); border-radius: 10px; padding: 0 8px; font-size: 12px; color: var(--texto-sec); }
+  .kb-card { background: var(--branco); border-radius: 9px; padding: 10px 11px; margin-bottom: 9px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: pointer; border-left: 4px solid var(--cinza-bd); }
+  .kb-card:hover { box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+  .kb-card.pri-alta { border-left-color: var(--amarelo); }
+  .kb-card.pri-urgente { border-left-color: var(--vermelho); }
+  .kb-card.pri-baixa { border-left-color: var(--verde); }
+  .kb-card.nova { outline: 2px solid var(--ouro); }
+  .kb-titulo { font-weight: 600; font-size: 14px; color: var(--texto); line-height: 1.35; }
+  .kb-vinc { font-size: 12px; color: var(--azul-med); margin-top: 5px; }
+  .kb-rodape { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+  .kb-prazo { background: var(--cinza-bg); border-radius: 6px; padding: 1px 6px; color: var(--texto-sec); }
+  .kb-prazo.atrasada { background: var(--vermelho-bg); color: var(--vermelho); font-weight: 700; }
+  .kb-prazo.perto { background: var(--amarelo-bg); color: var(--amarelo); font-weight: 700; }
+  .kb-pri { font-weight: 700; color: var(--vermelho); }
+  .kb-pessoa { margin-left: auto; background: var(--azul); color: var(--branco); border-radius: 10px; padding: 1px 8px; font-weight: 600; }
+  .kb-de { font-size: 11px; color: var(--texto-sec); margin-top: 4px; }
+  .kb-vazio { text-align: center; color: var(--texto-sec); font-size: 13px; padding: 14px 0; }
+  .kb-add { width: 100%; background: none; border: 1.5px dashed var(--cinza-bd); border-radius: 8px; padding: 7px; color: var(--texto-sec); cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px; }
+  .kb-add:hover { border-color: var(--ouro); color: var(--azul); }
+  #tf-coments { max-height: 280px; overflow-y: auto; }
+  .tf-coment { background: var(--cinza-bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; }
+  .tf-coment.sistema { background: none; color: var(--texto-sec); font-style: italic; padding: 2px 10px; }
+  .tf-autor { font-weight: 700; color: var(--azul); }
+  .tf-data { font-size: 11px; color: var(--texto-sec); }
+  .tf-linha { padding: 6px 8px; border-bottom: 1px solid var(--cinza-bd); cursor: pointer; font-size: 13px; }
+  .tf-linha:hover { background: var(--cinza-bg); }
+  .tf-linha small { color: var(--texto-sec); }
+  @media (max-width: 900px) { .kanban { grid-template-columns: repeat(4, 240px); } }
 </style>
 </head>
 <body>
@@ -435,6 +468,10 @@
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="atrasados">
           <span class="icon">⚠️</span> Atrasados
           <span class="sidebar-badge" id="badge-atrasados">0</span>
+        </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="tarefas">
+          <span class="icon">📌</span> Tarefas
+          <span class="sidebar-badge" id="badge-tarefas" style="display:none">0</span>
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="clientes">
           <span class="icon">👤</span> Clientes
@@ -985,6 +1022,8 @@ async function entrarNoSistema() {
   carregarPrazos().catch(() => {});
   carregarClientes().catch(() => {});
   carregarJudiciais().catch(() => {});
+  quadroVisao = 'minhas'; quadroPessoa = '';
+  carregarTarefas().catch(() => {});
   montarChat();
 }
 
@@ -1025,6 +1064,7 @@ function sessaoExpirada() {
 
 // Atualiza o contador de e-mails a cada 5 minutos
 setInterval(() => { if (usuarioLogado) atualizarBadgeEmails(); }, 5 * 60 * 1000);
+setInterval(() => { if (usuarioLogado && viewAtual !== 'tarefas') carregarTarefas().catch(() => {}); }, 60 * 1000);
 
 
 // ══════════════════════════════════════════════════════════════════
@@ -1450,6 +1490,7 @@ async function abrirProcesso(id) {
           <div class="etapas-lista">${etapasHtml || '<p style="color:var(--texto-sec);font-size:13px">Nenhuma etapa cadastrada.</p>'}</div>
 
           ${blocoVinculosProcesso(proc)}
+          ${blocoTarefas('processo_id', id)}
           ${blocoOrientacoes('processo', id)}
 
           <!-- Andamentos -->
@@ -1578,6 +1619,7 @@ function carregandoHtml() {
 function renderView() {
   if (viewAtual === 'emails') return renderEmails();
   if (viewAtual === 'prazos') return renderPrazos();
+  if (viewAtual === 'tarefas') return renderQuadro();
   if (viewAtual === 'clientes') return renderClientes();
   if (viewAtual === 'judiciais') return renderJudiciais();
   if (viewAtual === 'admin' && usuarioLogado && usuarioLogado.papel === 'admin') return renderAdmin();
@@ -2356,6 +2398,7 @@ async function abrirCliente(id) {
             <td style="font-size:12px">${esc(z.etapa) || '—'}</td>
             <td style="font-size:12px">${celulaPrazo(z)}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum registro.</p>'}
 
+          ${blocoTarefas('cliente_id', id)}
           <div class="form-section-title">Orientações passadas ao cliente (${orients.length})</div>
           ${orients.length ? orients.map(o => `<div class="and-item orient">
             <div class="and-topo"><span class="and-origem">💬 ${esc(o.meio || 'Orientação')}</span><span>${fmtData(o.data)}</span>${o.autor ? `<span>· ${esc(o.autor)}</span>` : ''}
@@ -3005,6 +3048,7 @@ function abrirJudicial(id) {
             <button class="btn btn-sm btn-ouro" onclick="salvarJudicial(${id ? `'${id}'` : 'null'})">Salvar</button>
           </div>
           ${id ? `
+          ${blocoTarefas('judicial_id', id)}
           ${blocoOrientacoes('judicial', id)}
           <div class="form-section-title">Andamentos e intimações</div>
           <div class="and-novo">
@@ -3085,6 +3129,229 @@ function aplicarZoom() {
 }
 function mudarLetra(d) { zoomIdx = Math.max(0, Math.min(ZOOMS.length - 1, zoomIdx + d)); aplicarZoom(); }
 aplicarZoom();
+
+
+// ══════════════════════════════════════════════════════════════════
+// QUADRO DE TAREFAS (estilo Trello)
+// ══════════════════════════════════════════════════════════════════
+const COLUNAS = [['a_fazer', 'A fazer'], ['fazendo', 'Fazendo'], ['aguardando', 'Aguardando'], ['concluido', 'Concluído']];
+const PRIORIDADES = [['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta'], ['urgente', 'Urgente']];
+let tarefas = [];
+let quadroVisao = 'minhas';
+let quadroPessoa = '';
+
+async function carregarTarefas() {
+  tarefas = await api('GET', 'tarefas', null, '?or=(status.neq.concluido,concluido_em.gte.' + new Date(Date.now() - 30 * 86400000).toISOString() + ')&order=ordem.asc');
+  atualizarBadgeTarefas();
+}
+function atualizarBadgeTarefas() {
+  if (!sessao) return;
+  const n = tarefas.filter(t => t.responsavel_id === sessao.user.id && !t.visto && t.status !== 'concluido').length;
+  const b = document.getElementById('badge-tarefas');
+  if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
+}
+
+function vinculoTarefa(t) {
+  if (t.judicial_id) return { tipo: 'judicial', id: t.judicial_id, txt: '⚖️ ' + (nomeJudicial(t.judicial_id) || 'Processo judicial') };
+  if (t.processo_id) return { tipo: 'processo', id: t.processo_id, txt: '📋 ' + (nomeProcesso(t.processo_id) || 'Procedimento') };
+  if (t.prazo_id) { const z = prazos.find(x => x.id === t.prazo_id); return { tipo: 'prazo', id: t.prazo_id, txt: '⏱️ ' + (z ? z.cliente + ' — ' + (z.servico || z.area) : 'Controle de prazos') }; }
+  if (t.cliente_id) { const c = clientes.find(x => x.id === t.cliente_id); return { tipo: 'cliente', id: t.cliente_id, txt: '👤 ' + (c ? c.nome : 'Cliente') }; }
+  return null;
+}
+function abrirVinculo(tipo, id) {
+  fecharModal();
+  ({ judicial: abrirJudicial, processo: abrirProcesso, prazo: abrirPrazo, cliente: abrirCliente })[tipo](id);
+}
+
+async function renderQuadro() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try { await carregarTarefas(); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar as tarefas</h3></div>'; return; }
+  if (viewAtual !== 'tarefas') return;
+  const eu = sessao.user.id;
+  let lista = tarefas;
+  if (quadroVisao === 'minhas') lista = tarefas.filter(t => t.responsavel_id === eu);
+  if (quadroVisao === 'enviadas') lista = tarefas.filter(t => t.criado_por_id === eu && t.responsavel_id !== eu);
+  if (quadroVisao === 'equipe' && quadroPessoa) lista = tarefas.filter(t => t.responsavel_id === quadroPessoa);
+  const visoes = [['minhas', 'Minha área'], ['enviadas', 'Enviei para outros'], ['equipe', 'Toda a equipe']]
+    .map(([k, txt]) => `<button class="aba ${quadroVisao === k ? 'ativa' : ''}" onclick="quadroVisao='${k}';renderQuadro()">${txt}</button>`).join('');
+  const atrasadas = lista.filter(t => t.status !== 'concluido' && t.prazo && diasAte(t.prazo) < 0).length;
+  area.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">Tarefas</div><div class="section-sub">Arraste os cards entre as colunas. ${atrasadas ? `<b style="color:var(--vermelho)">${atrasadas} atrasada(s)</b>` : ''}</div></div>
+      <button class="btn btn-ouro" onclick="abrirTarefa(null)">+ Nova tarefa</button>
+    </div>
+    <div class="abas">${visoes}
+      ${quadroVisao === 'equipe' ? `<select onchange="quadroPessoa=this.value;renderQuadro()" style="padding:7px 10px;border:1.5px solid var(--cinza-bd);border-radius:8px;font-family:Inter,sans-serif;font-size:12px">
+        <option value="">Todas as pessoas</option>${perfis.map(p => `<option value="${p.id}" ${quadroPessoa === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>` : ''}
+    </div>
+    <div class="kanban">
+      ${COLUNAS.map(([st, nome]) => {
+        const cards = lista.filter(t => t.status === st);
+        return `<div class="kb-col" data-status="${st}" ondragover="event.preventDefault();this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="soltarCard(event,'${st}')">
+          <div class="kb-cab">${nome} <span>${cards.length}</span></div>
+          ${cards.map(cardTarefa).join('') || '<div class="kb-vazio">—</div>'}
+          ${st === 'a_fazer' ? `<button class="kb-add" onclick="abrirTarefa(null)">+ Adicionar card</button>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  // marca como vistas as tarefas que chegaram para mim
+  const novas = tarefas.filter(t => t.responsavel_id === eu && !t.visto);
+  if (novas.length && quadroVisao === 'minhas') {
+    try { await api('PATCH', 'tarefas', { visto: true }, `?id=in.(${novas.map(t => t.id).join(',')})`); novas.forEach(t => { t.visto = true; }); atualizarBadgeTarefas(); } catch (e) {}
+  }
+}
+
+function cardTarefa(t) {
+  const v = vinculoTarefa(t);
+  const d = t.prazo ? diasAte(t.prazo) : null;
+  const prazoCls = t.status === 'concluido' ? '' : d !== null && d < 0 ? 'atrasada' : d !== null && d <= 2 ? 'perto' : '';
+  const eu = sessao.user.id;
+  return `<div class="kb-card pri-${t.prioridade} ${!t.visto && t.responsavel_id === eu ? 'nova' : ''}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')" onclick="abrirTarefa('${t.id}')">
+    <div class="kb-titulo">${esc(t.titulo)}</div>
+    ${v ? `<div class="kb-vinc">${esc(v.txt)}</div>` : ''}
+    <div class="kb-rodape">
+      ${t.prazo ? `<span class="kb-prazo ${prazoCls}">📅 ${fmtData(t.prazo)}</span>` : ''}
+      ${t.prioridade === 'alta' || t.prioridade === 'urgente' ? `<span class="kb-pri">${t.prioridade === 'urgente' ? '🔥 Urgente' : '↑ Alta'}</span>` : ''}
+      <span class="kb-pessoa" title="Responsável">${esc((t.responsavel_nome || '—').split(' ')[0])}</span>
+    </div>
+    ${t.criado_por_id !== t.responsavel_id && t.criado_por_nome ? `<div class="kb-de">de ${esc(t.criado_por_nome.split(' ')[0])}</div>` : ''}
+  </div>`;
+}
+
+async function soltarCard(ev, status) {
+  ev.preventDefault();
+  document.querySelectorAll('.kb-col').forEach(c => c.classList.remove('sobre'));
+  const id = ev.dataTransfer.getData('text/plain');
+  const t = tarefas.find(x => x.id === id);
+  if (!t || t.status === status) return;
+  try {
+    await api('PATCH', 'tarefas', { status, ordem: Date.now() / 1000, concluido_em: status === 'concluido' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, `?id=eq.${id}`);
+    await api('POST', 'tarefa_comentarios', { tarefa_id: id, autor_nome: usuarioLogado.nome, texto: `↪ moveu para "${COLUNAS.find(c => c[0] === status)[1]}"` });
+    renderQuadro();
+  } catch (e) { toast('Erro ao mover o card.', 'erro'); }
+}
+
+// Abre o card (novo ou existente). "pre" preenche o vínculo quando criado de dentro de um processo.
+async function abrirTarefa(id, pre) {
+  if (!tarefas.length && id) { try { await carregarTarefas(); } catch (e) {} }
+  const t = id ? tarefas.find(x => x.id === id) : Object.assign({ status: 'a_fazer', prioridade: 'normal', responsavel_id: sessao.user.id }, pre || {});
+  if (id && !t) return;
+  const opcVinc = () => {
+    const sel = (tipo, vid) => (t[tipo] === vid ? 'selected' : '');
+    return `<option value="">— nenhum —</option>
+      <optgroup label="Processos judiciais">${judiciais.filter(j => j.situacao !== 'Finalizado' || t.judicial_id === j.id).map(j => `<option value="judicial_id:${j.id}" ${sel('judicial_id', j.id)}>${esc(j.cliente)} — ${esc(j.classe || j.numero_cnj || '')}</option>`).join('')}</optgroup>
+      <optgroup label="Procedimentos extrajudiciais">${processos.filter(p => p.status_geral !== 'Cumprido' || t.processo_id === p.id).map(p => `<option value="processo_id:${p.id}" ${sel('processo_id', p.id)}>${esc(p.cliente)} — ${esc(p.tipo)}</option>`).join('')}</optgroup>
+      <optgroup label="Clientes">${clientes.map(c => `<option value="cliente_id:${c.id}" ${!t.judicial_id && !t.processo_id && !t.prazo_id ? sel('cliente_id', c.id) : ''}>${esc(c.nome)}</option>`).join('')}</optgroup>`;
+  };
+  const v = id ? vinculoTarefa(t) : null;
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:760px">
+        <div class="modal-header">
+          <div><h2>${id ? esc(t.titulo) : 'Nova tarefa'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px">${id ? `Criada por ${esc(t.criado_por_nome || '—')} em ${fmtDataHora(t.created_at)}` : 'Card do quadro de tarefas'}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group"><label>O que precisa ser feito *</label><input type="text" id="tf-titulo" value="${esc(t.titulo)}" placeholder="Ex.: Montar requerimento de retificação e enviar para assinatura"></div>
+          <div class="form-group"><label>Detalhes / orientações</label><textarea id="tf-desc" rows="4" style="resize:vertical">${esc(t.descricao)}</textarea></div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Responsável</label><select id="tf-resp">${perfis.map(p => `<option value="${p.id}" ${t.responsavel_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Prazo</label><input type="date" id="tf-prazo" value="${esc(t.prazo)}"></div>
+            <div class="form-group"><label>Prioridade</label><select id="tf-pri">${PRIORIDADES.map(([k, n]) => `<option value="${k}" ${t.prioridade === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Coluna</label><select id="tf-status">${COLUNAS.map(([k, n]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Vinculado a</label><select id="tf-vinc">${opcVinc()}</select></div>
+          </div>
+          ${v ? `<div class="vinculos"><div>${esc(v.txt)} — <span class="link-processo" onclick="abrirVinculo('${v.tipo}','${v.id}')">abrir</span></div></div>` : ''}
+          <div style="text-align:right;margin-top:8px">
+            ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirTarefa('${id}')">Excluir</button>` : ''}
+            <button class="btn btn-sm btn-ouro" onclick="salvarTarefa(${id ? `'${id}'` : 'null'})">${id ? 'Salvar' : 'Criar e enviar'}</button>
+          </div>
+          ${id ? `
+          <div class="form-section-title">Conversa e histórico do card</div>
+          <div id="tf-coments"><div class="loading"><span class="spinner"></span></div></div>
+          <div class="fin-linha" style="margin-top:8px">
+            <input type="text" id="tf-novo-coment" placeholder="Escreva um comentário (Enter envia)" style="flex:1" onkeydown="if(event.key==='Enter')comentarTarefa('${id}')">
+            <button class="btn btn-sm btn-ouro" onclick="comentarTarefa('${id}')">Comentar</button>
+          </div>` : ''}
+        </div>
+      </div>
+    </div>`);
+  if (id) carregarComentarios(id);
+}
+
+async function carregarComentarios(id) {
+  const box = document.getElementById('tf-coments');
+  if (!box) return;
+  try {
+    const cs = await api('GET', 'tarefa_comentarios', null, `?tarefa_id=eq.${id}&order=created_at.asc`);
+    box.innerHTML = cs.length ? cs.map(c => `<div class="tf-coment ${c.texto.startsWith('↪') ? 'sistema' : ''}">
+      <span class="tf-autor">${esc(c.autor_nome || '')}</span> <span class="tf-data">${fmtDataHora(c.created_at)}</span>
+      <div>${esc(c.texto)}</div></div>`).join('') : '<p class="vazio">Nenhum comentário ainda.</p>';
+    box.scrollTop = box.scrollHeight;
+  } catch (e) { box.innerHTML = '<p class="vazio">Erro ao carregar.</p>'; }
+}
+
+async function comentarTarefa(id) {
+  const campo = document.getElementById('tf-novo-coment');
+  const texto = campo.value.trim();
+  if (!texto) return;
+  campo.value = '';
+  try {
+    await api('POST', 'tarefa_comentarios', { tarefa_id: id, autor_nome: usuarioLogado.nome, texto });
+    const t = tarefas.find(x => x.id === id);
+    // avisa a outra pessoa do card: volta a aparecer como novidade para o responsável
+    if (t && t.responsavel_id !== sessao.user.id) await api('PATCH', 'tarefas', { visto: false, updated_at: new Date().toISOString() }, `?id=eq.${id}`);
+    carregarComentarios(id);
+  } catch (e) { campo.value = texto; toast('Erro ao comentar.', 'erro'); }
+}
+
+async function salvarTarefa(id) {
+  const v = k => document.getElementById(k).value.trim();
+  const respId = v('tf-resp');
+  const resp = perfis.find(p => p.id === respId);
+  const vinc = v('tf-vinc');
+  const body = {
+    titulo: v('tf-titulo'), descricao: v('tf-desc') || null, prazo: v('tf-prazo') || null, prioridade: v('tf-pri'), status: v('tf-status'),
+    responsavel_id: respId, responsavel_nome: resp ? resp.nome : null,
+    processo_id: null, judicial_id: null, prazo_id: null, cliente_id: null, updated_at: new Date().toISOString(),
+  };
+  if (vinc) { const [campo, vid] = vinc.split(':'); body[campo] = vid; }
+  if (!body.titulo) { toast('Descreva a tarefa.', 'erro'); return; }
+  const antigo = id ? tarefas.find(x => x.id === id) : null;
+  if (antigo && antigo.prazo_id && !vinc) body.prazo_id = antigo.prazo_id;
+  body.concluido_em = body.status === 'concluido' ? (antigo && antigo.concluido_em || new Date().toISOString()) : null;
+  const reatribuida = !antigo || antigo.responsavel_id !== respId;
+  if (reatribuida) { body.visto = respId === sessao.user.id; body.notificado = respId === sessao.user.id; }
+  try {
+    let tid = id;
+    if (id) await api('PATCH', 'tarefas', body, `?id=eq.${id}`);
+    else { body.criado_por_nome = usuarioLogado.nome; const r = await api('POST', 'tarefas', body); tid = r[0].id; }
+    if (reatribuida) await api('POST', 'tarefa_comentarios', { tarefa_id: tid, autor_nome: usuarioLogado.nome, texto: id ? `↪ enviou o card para ${body.responsavel_nome}` : `↪ criou o card para ${body.responsavel_nome}` });
+    toast(reatribuida && respId !== sessao.user.id ? `Card enviado para ${body.responsavel_nome}!` : 'Tarefa salva!', 'ok');
+    fecharModal();
+    await carregarTarefas();
+    if (viewAtual === 'tarefas') renderQuadro();
+  } catch (e) { toast('Erro ao salvar a tarefa.', 'erro'); }
+}
+
+async function excluirTarefa(id) {
+  if (!confirm('Excluir este card e a conversa dele?')) return;
+  try { await api('DELETE', 'tarefas', null, `?id=eq.${id}`); fecharModal(); toast('Card excluído.', 'ok'); await carregarTarefas(); if (viewAtual === 'tarefas') renderQuadro(); }
+  catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+// Lista de tarefas dentro de um processo / cliente
+function blocoTarefas(campo, id) {
+  const ts = tarefas.filter(t => t[campo] === id);
+  return `<div class="form-section-title">Tarefas (${ts.filter(t => t.status !== 'concluido').length} em aberto)</div>
+    ${ts.map(t => `<div class="tf-linha" onclick="abrirTarefa('${t.id}')"><span class="tag ${t.status === 'concluido' ? 'ok' : ''}">${COLUNAS.find(c => c[0] === t.status)[1]}</span> ${esc(t.titulo)} <small>· ${esc((t.responsavel_nome || '').split(' ')[0])}${t.prazo ? ' · ' + fmtData(t.prazo) : ''}</small></div>`).join('')}
+    <button class="btn btn-sm btn-outline" style="margin-top:6px" onclick="abrirTarefa(null, {${campo}: '${id}'})">+ Criar tarefa para este ${campo === 'cliente_id' ? 'cliente' : 'processo'}</button>`;
+}
 
 
 // ══════════════════════════════════════════════════════════════════
