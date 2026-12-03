@@ -558,6 +558,17 @@
   .empty-state .icon.ic-balanca { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v18M7%2021h10M5%207h14M12%203l-1%204h2z%22/%3E%3Cpath%20d%3D%22M5%207l-3%207a3%203%200%200%200%206%200zM19%207l-3%207a3%203%200%200%200%206%200z%22/%3E%3C/svg%3E"); }
   .empty-state .icon.ic-carteira { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%222.5%22%20y%3D%226%22%20width%3D%2219%22%20height%3D%2214%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M2.5%2010h19M16%2015h2%22/%3E%3Cpath%20d%3D%22M6%206V5a2%202%200%200%201%202-2h8a2%202%200%200%201%202%202v1%22/%3E%3C/svg%3E"); }
   .empty-state .icon.ic-agenda { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224.5%22%20width%3D%2218%22%20height%3D%2216.5%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M16%202.5v4M8%202.5v4M3%2010h18%22/%3E%3Cpath%20d%3D%22M12%2013.5v3l2%201.2%22/%3E%3C/svg%3E"); }
+
+  .sel-fase { border: 1px solid var(--cinza-bd); border-radius: 7px; padding: 5px 8px; font-size: 12px; font-weight: 600; font-family: 'Inter', sans-serif; background: #fff; color: var(--texto); cursor: pointer; max-width: 170px; }
+  .sel-fase:hover { border-color: var(--azul-med); }
+  .enc-rota { display: flex; align-items: center; gap: 12px; background: var(--cinza-bg); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px; }
+  .enc-rota .de, .enc-rota .para { flex: 1; }
+  .enc-rota small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-sec); font-weight: 600; margin-bottom: 2px; }
+  .enc-rota .para b { color: var(--azul-med); }
+  .enc-rota .seta { font-size: 18px; color: var(--texto-sec); }
+  .hist-fase { border-left: 2px solid var(--cinza-bd); padding: 2px 0 10px 14px; position: relative; font-size: 13px; }
+  .hist-fase::before { content: ''; position: absolute; left: -5px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--azul-med); }
+  .hist-fase .q { font-size: 11.5px; color: var(--texto-sec); }
 </style>
 </head>
 <body>
@@ -2238,7 +2249,7 @@ async function renderPrazos() {
       <select id="fp-etapa" onchange="filtrarPrazos()"><option value="">Todas as etapas</option>${[...new Set(Object.values(ETAPAS_AREA).flat())].map(e => `<option>${esc(e)}</option>`).join('')}</select>
     </div>
     <div class="tabela-wrap"><table>
-      <thead><tr><th>Cliente</th><th>Serviço</th><th>Órgão</th><th>Protocolo</th><th>Etapa</th><th>Prazo</th><th>Resp.</th><th></th></tr></thead>
+      <thead><tr><th>Cliente</th><th>Fase</th><th>Serviço</th><th>Órgão</th><th>Protocolo</th><th>Etapa</th><th>Prazo</th><th>Resp.</th><th></th></tr></thead>
       <tbody id="tbody-prazos"></tbody>
     </table></div>`;
   filtrarPrazos();
@@ -2256,7 +2267,7 @@ function filtrarPrazos() {
   if (r) lista = lista.filter(p => p.responsavel === r);
   if (et) lista = lista.filter(p => p.etapa === et);
   document.getElementById('tbody-prazos').innerHTML = lista.length ? lista.map(linhaPrazo).join('')
-    : '<tr><td colspan="8"><div class="empty-state"><div class="icon ic-pasta"></div><h3>Nenhum registro</h3></div></td></tr>';
+    : '<tr><td colspan="9"><div class="empty-state"><div class="icon ic-pasta"></div><h3>Nenhum registro</h3></div></td></tr>';
 }
 
 function celulaPrazo(p) {
@@ -2270,8 +2281,8 @@ function celulaPrazo(p) {
 
 function linhaPrazo(p) {
   return `<tr>
-    <td class="td-cliente"><span class="link-processo" onclick="abrirPrazo('${p.id}')">${esc(p.cliente)}</span>
-      ${abaPrazos === 'Todas' || abaPrazos === 'Finalizados' ? `<div class="td-area">${esc(p.area)}</div>` : ''}</td>
+    <td class="td-cliente"><span class="link-processo" onclick="abrirPrazo('${p.id}')">${esc(p.cliente)}</span></td>
+    <td>${seletorFase(p)}</td>
     <td style="font-size:12px">${esc(p.servico) || '—'}</td>
     <td style="font-size:12px;color:var(--texto-sec)">${esc(p.orgao) || '—'}</td>
     <td style="font-size:11px;font-family:monospace;max-width:180px;word-break:break-word">${esc(p.numero_protocolo) || '—'}</td>
@@ -2341,8 +2352,10 @@ function abrirPrazo(id) {
           </div>
           <div style="text-align:right;margin-top:10px">
             ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirPrazo('${id}')">Excluir</button>` : ''}
+            ${id && !p.finalizado ? `<button class="btn btn-sm btn-outline" onclick="abrirEncaminhar('${id}')">Encaminhar para a próxima fase →</button>` : ''}
             <button class="btn btn-sm btn-ouro" onclick="salvarPrazo(${id ? `'${id}'` : 'null'})">Salvar</button>
           </div>
+          ${id ? `<div class="form-section-title">Histórico de fases e andamentos</div><div id="pz-historico"><div class="loading"><span class="spinner"></span></div></div>` : ''}
           ${id ? `<div class="vinculos">
             ${p.cliente_id ? `<div>Cliente: <span class="link-processo" onclick="abrirCliente('${p.cliente_id}')">${esc((clientes.find(c => c.id === p.cliente_id) || {}).nome || p.cliente)}</span></div>` : ''}
             <div>Procedimento: ${p.processo_id
@@ -2354,7 +2367,103 @@ function abrirPrazo(id) {
         <div class="modal-footer"><button class="btn btn-outline" onclick="fecharModal()">Fechar</button></div>
       </div>
     </div>`);
-  if (id) carregarOrientacoes('prazo', id);
+  if (id) { carregarOrientacoes('prazo', id); carregarHistoricoPrazo(id); }
+}
+
+
+// ── Encaminhar o mesmo registro para a próxima fase (sem duplicar)
+const FINALIZAR = '__finalizar__';
+function seletorFase(p) {
+  if (p.finalizado) return `<span class="tag ok">Finalizado</span>`;
+  return `<select class="sel-fase" title="Mudar de fase" onclick="event.stopPropagation()" onchange="abrirEncaminhar('${p.id}', this.value); this.value='${esc(p.area)}'">
+    ${AREAS.map(a => `<option ${a === p.area ? 'selected' : ''}>${a}</option>`).join('')}
+    <option value="${FINALIZAR}">✓ Finalizar serviço</option></select>`;
+}
+function abrirEncaminhar(id, destino) {
+  const p = prazos.find(x => x.id === id);
+  if (!p) return;
+  if (!destino) destino = p.area === 'Tabelionato de Notas' || p.area === 'Prefeituras' ? 'Registro de Imóveis' : AREAS.find(a => a !== p.area);
+  if (destino === p.area) return;
+  const fin = destino === FINALIZAR;
+  const orgaosConhecidos = [...new Set(prazos.filter(x => x.area === destino && x.orgao).map(x => x.orgao.trim()))].sort();
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:640px">
+        <div class="modal-header"><div><h2>${fin ? 'Finalizar serviço' : 'Encaminhar para a próxima fase'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(p.cliente)}${p.servico ? ' · ' + esc(p.servico) : ''}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="enc-rota">
+            <div class="de"><small>Fase concluída</small><b>${esc(p.area)}</b>${p.orgao ? `<div class="q">${esc(p.orgao)}</div>` : ''}${p.numero_protocolo ? `<div class="q">Protocolo ${esc(p.numero_protocolo)}</div>` : ''}</div>
+            <div class="seta">→</div>
+            <div class="para"><small>${fin ? 'Situação' : 'Vai para'}</small>
+              ${fin ? '<b>Serviço finalizado</b>' : `<select id="enc-area" class="sel-fase" style="max-width:none" onchange="trocarDestinoEnc()">${AREAS.filter(a => a !== p.area).map(a => `<option ${a === destino ? 'selected' : ''}>${a}</option>`).join('')}</select>`}</div>
+          </div>
+          ${fin ? `<div class="form-group"><label>Data da finalização</label><input type="date" id="enc-data" value="${hojeISO()}"></div>` : `
+          <div class="form-row">
+            <div class="form-group"><label id="enc-orgao-label">${ROTULO_ORGAO[destino] || 'Órgão'}</label><input type="text" id="enc-orgao" list="enc-orgaos" placeholder="Ex.: Registro de Imóveis de Biguaçu"><datalist id="enc-orgaos">${orgaosConhecidos.map(o => `<option>${esc(o)}</option>`).join('')}</datalist></div>
+            <div class="form-group"><label>Etapa</label><select id="enc-etapa">${opcoesEtapa(destino, (ETAPAS_AREA[destino] || [])[0])}</select></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Nº do protocolo</label><input type="text" id="enc-protocolo" placeholder="Se já protocolado"></div>
+            <div class="form-group"><label>Data do protocolo</label><input type="date" id="enc-dataprot"></div>
+            <div class="form-group"><label>Prazo</label><input type="date" id="enc-prazo"></div>
+          </div>`}
+          <div class="form-group"><label>Observação (vai para o histórico)</label><input type="text" id="enc-obs" placeholder="${fin ? 'Ex.: matrícula aberta, documentos entregues ao cliente' : 'Ex.: escritura lavrada, traslado retirado'}"></div>
+          <p style="font-size:12px;color:var(--texto-sec);margin:4px 0 14px">O registro continua o mesmo; o protocolo, o órgão e a etapa anteriores ficam guardados no histórico.</p>
+          <div style="text-align:right"><button class="btn btn-sm btn-outline" onclick="abrirPrazo('${id}')">Cancelar</button>
+            <button class="btn btn-sm btn-ouro" onclick="confirmarEncaminhar('${id}', ${fin})">${fin ? 'Finalizar' : 'Encaminhar'}</button></div>
+        </div>
+      </div>
+    </div>`);
+}
+function trocarDestinoEnc() {
+  const a = document.getElementById('enc-area').value;
+  document.getElementById('enc-etapa').innerHTML = opcoesEtapa(a, (ETAPAS_AREA[a] || [])[0]);
+  document.getElementById('enc-orgao-label').textContent = ROTULO_ORGAO[a] || 'Órgão';
+  document.getElementById('enc-orgaos').innerHTML = [...new Set(prazos.filter(x => x.area === a && x.orgao).map(x => x.orgao.trim()))].sort().map(o => `<option>${esc(o)}</option>`).join('');
+}
+async function confirmarEncaminhar(id, fin) {
+  const p = prazos.find(x => x.id === id);
+  const v = k => (document.getElementById(k) || {}).value ? document.getElementById(k).value.trim() : '';
+  const anterior = `${p.area}${p.orgao ? ' — ' + p.orgao : ''}${p.numero_protocolo ? ' (protocolo ' + p.numero_protocolo + ')' : ''}${p.etapa ? ', etapa "' + p.etapa + '"' : ''}`;
+  let body, titulo, texto;
+  if (fin) {
+    body = { finalizado: true, data_finalizacao: v('enc-data') || hojeISO(), ultima_movimentacao: hojeISO(), updated_at: new Date().toISOString() };
+    titulo = 'Serviço finalizado';
+    texto = `Última fase: ${anterior}.`;
+  } else {
+    const area = v('enc-area');
+    body = {
+      area, orgao: v('enc-orgao') || null, etapa: v('enc-etapa') || null,
+      numero_protocolo: v('enc-protocolo') || null, data_protocolo: v('enc-dataprot') || null,
+      prazo: v('enc-prazo') || null, prazo_obs: null, situacao_protocolo: v('enc-protocolo') ? 'Ativo' : null,
+      ultima_movimentacao: hojeISO(), updated_at: new Date().toISOString(),
+    };
+    titulo = `Encaminhado para ${area}`;
+    texto = `Fase concluída: ${anterior}. Nova fase: ${area}${body.orgao ? ' — ' + body.orgao : ''}${body.numero_protocolo ? ' (protocolo ' + body.numero_protocolo + ')' : ''}.`;
+  }
+  if (v('enc-obs')) texto += ' ' + v('enc-obs');
+  try {
+    await api('PATCH', 'prazos', body, `?id=eq.${id}`);
+    await api('POST', 'andamentos', { prazo_id: id, processo_id: p.processo_id || null, origem: 'manual', titulo, texto, data: new Date().toISOString(), autor: usuarioLogado.nome, conferido: true });
+    toast(fin ? 'Serviço finalizado.' : titulo + '.', 'ok');
+    fecharModal();
+    await carregarPrazos();
+    if (viewAtual === 'prazos') renderPrazos();
+    if (typeof atualizarBadgeAgenda === 'function') atualizarBadgeAgenda();
+  } catch (e) { toast('Erro ao encaminhar.', 'erro'); }
+}
+async function carregarHistoricoPrazo(id) {
+  const box = document.getElementById('pz-historico');
+  if (!box) return;
+  try {
+    const hs = await api('GET', 'andamentos', null, `?prazo_id=eq.${id}&order=data.desc&limit=50`);
+    box.innerHTML = hs.length ? hs.map(a => `<div class="hist-fase"><b>${esc(a.titulo || (a.origem === 'email' ? 'E-mail recebido' : 'Anotação'))}</b>
+      <div>${esc((a.texto || '').slice(0, 400))}</div><div class="q">${fmtDataHora(a.data)}${a.autor ? ' · ' + esc(a.autor) : ''}</div></div>`).join('')
+      : '<p class="vazio">Nenhuma mudança de fase registrada ainda.</p>';
+  } catch (e) { box.innerHTML = '<p class="vazio">Erro ao carregar o histórico.</p>'; }
 }
 
 async function salvarPrazo(id) {
