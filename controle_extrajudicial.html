@@ -385,6 +385,9 @@
   .cal-legenda { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11px; margin-bottom: 10px; }
   .cal-legenda .cal-item { display: inline-block; margin: 0; cursor: default; }
   @media (max-width: 900px) { .cal-dia { min-height: 70px; } .cal-item { font-size: 9px; } }
+
+  .btn-letra { background: rgba(255,255,255,0.1); color: var(--branco); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 4px 9px; font-family: 'Inter', sans-serif; font-weight: 700; cursor: pointer; font-size: 12px; }
+  .btn-letra:hover { background: rgba(255,255,255,0.2); }
 </style>
 </head>
 <body>
@@ -415,6 +418,7 @@
   <nav class="navbar">
     <div class="navbar-brand">Alan Maragno <span>·</span> Extrajudicial</div>
     <div class="navbar-right">
+      <span style="display:flex;gap:4px;align-items:center" title="Tamanho da letra"><button class="btn-letra" onclick="mudarLetra(-1)">A−</button><button class="btn-letra" onclick="mudarLetra(1)">A+</button></span>
       <span class="navbar-user" id="navbar-user"></span>
       <button class="btn-logout" onclick="fazerLogout()">Sair</button>
     </div>
@@ -434,6 +438,9 @@
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="clientes">
           <span class="icon">👤</span> Clientes
+        </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="judiciais">
+          <span class="icon">⚖️</span> Processos judiciais
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="prazos">
           <span class="icon">⏱️</span> Controle de prazos
@@ -977,6 +984,7 @@ async function entrarNoSistema() {
   atualizarBadgeEmails();
   carregarPrazos().catch(() => {});
   carregarClientes().catch(() => {});
+  carregarJudiciais().catch(() => {});
   montarChat();
 }
 
@@ -1571,6 +1579,7 @@ function renderView() {
   if (viewAtual === 'emails') return renderEmails();
   if (viewAtual === 'prazos') return renderPrazos();
   if (viewAtual === 'clientes') return renderClientes();
+  if (viewAtual === 'judiciais') return renderJudiciais();
   if (viewAtual === 'admin' && usuarioLogado && usuarioLogado.papel === 'admin') return renderAdmin();
   renderPainel();
 }
@@ -1580,8 +1589,9 @@ function renderView() {
 // ══════════════════════════════════════════════════════════════════
 let procAberto = null;
 
+let judAberto = null;
 async function carregarAndamentosProcesso(id) {
-  procAberto = id;
+  procAberto = id; judAberto = null;
   const box = document.getElementById('andamentos-lista');
   if (!box) return;
   try {
@@ -1601,14 +1611,17 @@ function cardAndamento(a, naCaixa) {
   let vinculo = '';
   if (naCaixa) {
     const pz = a.prazo_id ? prazos.find(x => x.id === a.prazo_id) : null;
-    vinculo = pz && !a.processo_id
+    vinculo = a.judicial_id
+      ? `<div class="and-proc">Processo judicial: <span class="link-processo" onclick="abrirJudicial('${a.judicial_id}')">${esc(nomeJudicial(a.judicial_id))}</span></div>`
+      : pz && !a.processo_id
       ? `<div class="and-proc">Controle de prazos: <span class="link-processo" onclick="abrirPrazo('${pz.id}')">${esc(pz.cliente)} — ${esc(pz.servico || pz.area)}</span></div>`
       : a.processo_id
       ? `<div class="and-proc">Processo: <span class="link-processo" onclick="abrirProcesso('${a.processo_id}')">${esc(nomeProcesso(a.processo_id))}</span></div>`
       : `<div class="and-proc">Sem processo identificado:
           <select onchange="vincularEmail('${a.id}', this.value)">
             <option value="">Vincular a um processo…</option>
-            ${processos.map(p => `<option value="${p.id}">${esc(p.cliente)} — ${esc(p.tipo)}</option>`).join('')}
+            <optgroup label="Processos judiciais">${judiciais.filter(j => j.situacao !== 'Finalizado').map(j => `<option value="j:${j.id}">${esc(j.cliente)} — ${esc(j.classe || cnjFormatar(j.numero_cnj) || 'processo judicial')}</option>`).join('')}</optgroup>
+            <optgroup label="Procedimentos extrajudiciais">${processos.filter(p => p.status_geral !== 'Cumprido').map(p => `<option value="${p.id}">${esc(p.cliente)} — ${esc(p.tipo)}</option>`).join('')}</optgroup>
           </select></div>`;
   }
 
@@ -1653,6 +1666,7 @@ async function excluirAndamento(id) {
   try {
     await api('DELETE', 'andamentos', null, `?id=eq.${id}`);
     if (procAberto) carregarAndamentosProcesso(procAberto);
+    else if (judAberto) carregarAndamentosJudicial(judAberto);
   } catch (e) { toast('Erro ao excluir.', 'erro'); }
 }
 
@@ -1663,6 +1677,7 @@ async function conferirEmail(id) {
     }, `?id=eq.${id}`);
     toast('E-mail conferido.', 'ok');
     if (document.getElementById('andamentos-lista') && procAberto) carregarAndamentosProcesso(procAberto);
+    else if (document.getElementById('andamentos-lista') && judAberto) carregarAndamentosJudicial(judAberto);
     if (viewAtual === 'emails') renderEmails();
     atualizarBadgeEmails();
   } catch (e) { toast('Erro ao marcar como conferido.', 'erro'); }
@@ -1671,6 +1686,19 @@ async function conferirEmail(id) {
 async function vincularEmail(id, processoId) {
   if (!processoId) return;
   try {
+    if (processoId.startsWith('j:')) {
+      const jid = processoId.slice(2);
+      await api('PATCH', 'andamentos', { judicial_id: jid }, `?id=eq.${id}`);
+      const j = judiciais.find(x => x.id === jid);
+      if (j && !j.numero_cnj) {
+        const a = (await api('GET', 'andamentos', null, `?id=eq.${id}`))[0] || {};
+        const cnj = cnjDoTexto((a.titulo || '') + ' ' + (a.texto || ''));
+        if (cnj) { await api('PATCH', 'processos_judiciais', { numero_cnj: cnj }, `?id=eq.${jid}`); await carregarJudiciais(); toast('Número do processo salvo a partir do e-mail.', 'ok'); }
+      }
+      toast('E-mail vinculado ao processo judicial.', 'ok');
+      renderEmails();
+      return;
+    }
     await api('PATCH', 'andamentos', { processo_id: processoId }, `?id=eq.${id}`);
     toast('E-mail vinculado ao processo.', 'ok');
     renderEmails();
@@ -2172,7 +2200,7 @@ async function carregarOrientacoes(tipo, id) {
   const box = document.getElementById('orientacoes-lista');
   if (!box) return;
   try {
-    const campo = tipo === 'prazo' ? 'prazo_id' : 'processo_id';
+    const campo = { prazo: 'prazo_id', judicial: 'judicial_id' }[tipo] || 'processo_id';
     const lista = await api('GET', 'orientacoes', null, `?${campo}=eq.${id}&order=data.desc,created_at.desc`);
     box.innerHTML = lista.length ? lista.map(o => `
       <div class="and-item orient">
@@ -2190,7 +2218,7 @@ async function salvarOrientacao(tipo, id) {
     data: document.getElementById('or-data').value || hojeISO(),
     meio: document.getElementById('or-meio').value, texto, autor: usuarioLogado.nome,
   };
-  body[tipo === 'prazo' ? 'prazo_id' : 'processo_id'] = id;
+  body[{ prazo: 'prazo_id', judicial: 'judicial_id' }[tipo] || 'processo_id'] = id;
   if (tipo === 'prazo') { const z = prazos.find(x => x.id === id); if (z && z.processo_id) body.processo_id = z.processo_id; }
   try {
     await api('POST', 'orientacoes', body);
@@ -2304,6 +2332,7 @@ async function abrirCliente(id) {
             <div class="form-group"><label>E-mail</label><input type="text" id="cl-email" value="${esc(c.email)}"></div>
           </div>
           <div class="form-group"><label>Endereço</label><input type="text" id="cl-end" value="${esc(c.endereco)}"></div>
+          <div class="form-group"><label>Pasta no OneDrive</label><div style="display:flex;gap:6px"><input type="text" id="cl-pasta" value="${esc(c.pasta_onedrive)}">${c.pasta_onedrive ? `<a class="btn btn-sm btn-outline" href="${esc(c.pasta_onedrive)}" target="_blank" rel="noopener">Abrir pasta</a>` : ''}</div></div>
           <div class="form-group"><label>Observações</label><textarea id="cl-obs" rows="2" style="resize:vertical">${esc(c.observacoes)}</textarea></div>
           <div style="text-align:right">
             <button class="btn btn-sm btn-ouro" onclick="salvarCliente(${id ? `'${id}'` : 'null'})">Salvar cliente</button>
@@ -2314,6 +2343,12 @@ async function abrirCliente(id) {
             <td><span class="link-processo" onclick="abrirProcesso('${p.id}')">${esc(p.tipo)}</span>${p.ri_competente ? `<div class="td-area">${esc(p.ri_competente)}</div>` : ''}</td>
             <td style="font-size:12px;font-family:monospace">${esc(p.numero_protocolo) || '—'}</td>
             <td>${badgeStatus(p.status_geral)}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum procedimento.</p>'}
+
+          ${(() => { const js = judiciais.filter(j => j.cliente_id === id); return `<div class="form-section-title">Processos judiciais (${js.length})</div>
+          ${js.length ? `<table class="fin-tab"><tbody>${js.map(j => `<tr>
+            <td><span class="link-processo" onclick="abrirJudicial('${j.id}')">${esc(j.classe || 'Processo judicial')}</span></td>
+            <td style="font-size:12px;font-family:monospace">${esc(cnjFormatar(j.numero_cnj)) || '—'}</td>
+            <td>${j.situacao === 'Finalizado' ? '<span class="tag ok">Finalizado</span>' : `<span class="tag">${esc(j.situacao)}</span>`}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum processo judicial.</p>'}`; })()}
 
           <div class="form-section-title">Controle de prazos (${pzs.length})</div>
           ${pzs.length ? `<table class="fin-tab"><tbody>${pzs.map(z => `<tr>
@@ -2345,7 +2380,7 @@ async function abrirCliente(id) {
 
 async function salvarCliente(id) {
   const v = k => document.getElementById(k).value.trim();
-  const body = { nome: v('cl-nome'), documento: v('cl-doc') || null, telefone: v('cl-tel') || null, email: v('cl-email') || null, endereco: v('cl-end') || null, observacoes: v('cl-obs') || null };
+  const body = { pasta_onedrive: v('cl-pasta') || null, nome: v('cl-nome'), documento: v('cl-doc') || null, telefone: v('cl-tel') || null, email: v('cl-email') || null, endereco: v('cl-end') || null, observacoes: v('cl-obs') || null };
   if (!body.nome) { toast('Informe o nome.', 'erro'); return; }
   try {
     let novoId = id;
@@ -2366,6 +2401,7 @@ async function mesclarCliente(id) {
   try {
     await api('PATCH', 'processos', { cliente_id: id }, `?cliente_id=eq.${outro}`);
     await api('PATCH', 'prazos', { cliente_id: id }, `?cliente_id=eq.${outro}`);
+    await api('PATCH', 'processos_judiciais', { cliente_id: id }, `?cliente_id=eq.${outro}`);
     await api('DELETE', 'clientes', null, `?id=eq.${outro}`);
     toast('Cadastros juntados.', 'ok');
     await Promise.all([carregarClientes(), carregarProcessos(), carregarPrazos()]);
@@ -2851,6 +2887,204 @@ async function excluirLancamento(id, proximas) {
     await recarregarAdmin();
   } catch (e) { toast('Erro ao excluir.', 'erro'); }
 }
+
+
+// ══════════════════════════════════════════════════════════════════
+// PROCESSOS JUDICIAIS
+// ══════════════════════════════════════════════════════════════════
+let judiciais = [];
+let abaJud = 'Ativo';
+
+function cnjFormatar(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  return d.length === 20 ? `${d.slice(0, 7)}-${d.slice(7, 9)}.${d.slice(9, 13)}.${d.slice(13, 14)}.${d.slice(14, 16)}.${d.slice(16)}` : (v || '');
+}
+function cnjDoTexto(t) {
+  const m = String(t || '').match(/\b\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}\b/);
+  return m ? cnjFormatar(m[0]) : null;
+}
+async function carregarJudiciais() {
+  judiciais = await api('GET', 'processos_judiciais', null, '?order=situacao.asc,prazo.asc.nullslast,cliente.asc');
+}
+function nomeJudicial(id) {
+  const j = judiciais.find(x => x.id === id);
+  return j ? `${j.cliente} — ${j.classe || cnjFormatar(j.numero_cnj) || 'processo judicial'}` : '';
+}
+
+async function renderJudiciais() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try { await Promise.all([carregarJudiciais(), clientes.length ? null : carregarClientes()]); }
+  catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os processos judiciais</h3></div>'; return; }
+  if (viewAtual !== 'judiciais') return;
+  const ativos = judiciais.filter(j => j.situacao !== 'Finalizado');
+  const semNumero = ativos.filter(j => !j.numero_cnj).length;
+  const vencidos = ativos.filter(j => j.prazo && diasAte(j.prazo) < 0).length;
+  const semana = ativos.filter(j => j.prazo && diasAte(j.prazo) >= 0 && diasAte(j.prazo) <= 7).length;
+  const abas = [['Ativo', 'Ativos'], ['Suspenso', 'Suspensos'], ['Finalizado', 'Finalizados'], ['Todos', 'Todos']].map(([k, t]) => {
+    const n = k === 'Todos' ? judiciais.length : judiciais.filter(j => j.situacao === k).length;
+    return `<button class="aba ${abaJud === k ? 'ativa' : ''}" onclick="abaJud='${k}';renderJudiciais()">${t} <span>${n}</span></button>`;
+  }).join('');
+  area.innerHTML = `
+    <div class="resumo-grid">
+      <div class="resumo-card"><div class="label">Em andamento</div><div class="valor">${ativos.length}</div></div>
+      <div class="resumo-card alerta"><div class="label">Prazos vencidos</div><div class="valor">${vencidos}</div></div>
+      <div class="resumo-card aviso"><div class="label">Vencem em 7 dias</div><div class="valor">${semana}</div></div>
+      <div class="resumo-card"><div class="label">Sem número CNJ</div><div class="valor">${semNumero}</div><div class="sub">preencha para os e-mails do tribunal chegarem vinculados</div></div>
+    </div>
+    <div class="section-header">
+      <div><div class="section-title">Processos judiciais</div><div class="section-sub">Intimações e andamentos que chegam por e-mail entram aqui pelo número do processo</div></div>
+      <button class="btn btn-ouro" onclick="abrirJudicial(null)">+ Novo processo judicial</button>
+    </div>
+    <div class="abas">${abas}</div>
+    <div class="filtros"><input type="text" id="fj-busca" placeholder="Buscar cliente, número, classe, vara..." oninput="filtrarJudiciais()"></div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Cliente</th><th>Classe / assunto</th><th>Número (CNJ)</th><th>Vara / tribunal</th><th>Fase</th><th>Prazo</th><th></th></tr></thead>
+      <tbody id="tbody-jud"></tbody>
+    </table></div>`;
+  filtrarJudiciais();
+}
+
+function filtrarJudiciais() {
+  const q = (document.getElementById('fj-busca')?.value || '').toLowerCase();
+  let lista = abaJud === 'Todos' ? judiciais : judiciais.filter(j => j.situacao === abaJud);
+  if (q) lista = lista.filter(j => [j.cliente, j.numero_cnj, j.classe, j.vara, j.tribunal, j.parte_contraria].join(' ').toLowerCase().includes(q));
+  document.getElementById('tbody-jud').innerHTML = lista.length ? lista.map(j => `<tr>
+    <td class="td-cliente"><span class="link-processo" onclick="abrirJudicial('${j.id}')">${esc(j.cliente)}</span>${j.parte_contraria ? `<div class="td-area">x ${esc(j.parte_contraria)}</div>` : ''}</td>
+    <td style="font-size:12px">${esc(j.classe) || '—'}</td>
+    <td style="font-size:12px;font-family:monospace">${j.numero_cnj ? esc(cnjFormatar(j.numero_cnj)) : '<span class="tag">sem número</span>'}</td>
+    <td style="font-size:12px;color:var(--texto-sec)">${esc([j.vara, j.tribunal].filter(Boolean).join(' · ')) || '—'}</td>
+    <td style="font-size:12px">${esc(j.fase) || '—'}</td>
+    <td style="font-size:12px">${j.situacao === 'Finalizado' ? '<span class="tag ok">Finalizado</span>' : celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao })}</td>
+    <td><button class="btn btn-sm btn-outline" onclick="abrirJudicial('${j.id}')">Ver</button></td>
+  </tr>`).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="icon">⚖️</div><h3>Nenhum processo</h3></div></td></tr>';
+}
+
+function abrirJudicial(id) {
+  const j = id ? judiciais.find(x => x.id === id) : { situacao: 'Ativo' };
+  if (id && !j) return;
+  const linkBtn = (u) => u && /^https?:/i.test(u) ? `<a class="btn btn-sm btn-outline" href="${esc(u)}" target="_blank" rel="noopener">Abrir</a>` : '';
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:860px">
+        <div class="modal-header">
+          <div><h2>${id ? esc(j.cliente) : 'Novo processo judicial'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px">${esc(j.classe || '')}${j.numero_cnj ? ' · ' + esc(cnjFormatar(j.numero_cnj)) : ''}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-section-title">Dados do processo</div>
+          <div class="form-row">
+            <div class="form-group"><label>Cliente *</label><input type="text" id="jd-cliente" value="${esc(j.cliente)}" list="jd-clientes"><datalist id="jd-clientes">${clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</datalist></div>
+            <div class="form-group"><label>Número do processo (CNJ)</label><input type="text" id="jd-numero" value="${esc(cnjFormatar(j.numero_cnj))}" placeholder="0000000-00.0000.8.24.0000"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Classe / assunto</label><input type="text" id="jd-classe" value="${esc(j.classe)}"></div>
+            <div class="form-group"><label>Vara / órgão julgador</label><input type="text" id="jd-vara" value="${esc(j.vara)}"></div>
+            <div class="form-group"><label>Tribunal</label><input type="text" id="jd-tribunal" value="${esc(j.tribunal)}" list="jd-tribs"><datalist id="jd-tribs"><option>TJSC</option><option>TJRS</option><option>TJPR</option><option>TRF4</option><option>STJ</option><option>STF</option><option>TRT12</option></datalist></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Cliente é</label><select id="jd-polo">${['', 'Autor', 'Réu', 'Requerente', 'Requerido', 'Exequente', 'Executado', 'Terceiro', 'Inventariante', 'Recorrente', 'Recorrido'].map(p => `<option ${p === (j.polo || '') ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Parte contrária</label><input type="text" id="jd-contraria" value="${esc(j.parte_contraria)}"></div>
+            <div class="form-group"><label>Fase</label><input type="text" id="jd-fase" value="${esc(j.fase)}" list="jd-fases"><datalist id="jd-fases">${['Petição inicial', 'Citação', 'Contestação', 'Réplica', 'Instrução', 'Audiência', 'Sentença', 'Recurso', 'Cumprimento de sentença', 'Execução', 'Arquivado'].map(f => `<option>${f}</option>`).join('')}</datalist></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Próximo prazo</label><input type="date" id="jd-prazo" value="${esc(j.prazo)}"></div>
+            <div class="form-group"><label>O que vence nesse prazo</label><input type="text" id="jd-prazodesc" value="${esc(j.prazo_descricao)}" placeholder="Ex.: Réplica, Contrarrazões"></div>
+            <div class="form-group"><label>Situação</label><select id="jd-situacao">${['Ativo', 'Suspenso', 'Finalizado'].map(s => `<option ${s === j.situacao ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Responsável</label><input type="text" id="jd-resp" value="${esc(j.responsavel)}" list="lista-resp-j"><datalist id="lista-resp-j">${perfis.map(x => `<option>${esc(x.nome)}</option>`).join('')}</datalist></div>
+            <div class="form-group"><label>Link do processo (eproc / site)</label><div style="display:flex;gap:6px"><input type="text" id="jd-link" value="${esc(j.link)}">${linkBtn(j.link)}</div></div>
+          </div>
+          <div class="form-group"><label>Pasta no OneDrive</label><div style="display:flex;gap:6px"><input type="text" id="jd-pasta" value="${esc(j.pasta_onedrive)}">${linkBtn(j.pasta_onedrive)}</div></div>
+          <div class="form-group"><label>Observações</label><textarea id="jd-obs" rows="2" style="resize:vertical">${esc(j.observacoes)}</textarea></div>
+          <div style="text-align:right">
+            ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirJudicial('${id}')">Excluir</button>` : ''}
+            <button class="btn btn-sm btn-ouro" onclick="salvarJudicial(${id ? `'${id}'` : 'null'})">Salvar</button>
+          </div>
+          ${id ? `
+          ${blocoOrientacoes('judicial', id)}
+          <div class="form-section-title">Andamentos e intimações</div>
+          <div class="and-novo">
+            <div class="form-row" style="grid-template-columns:160px 1fr">
+              <div class="form-group"><label>Data</label><input type="date" id="and-data" value="${hojeISO()}"></div>
+              <div class="form-group"><label>Título</label><input type="text" id="and-titulo" placeholder="Ex.: Intimação para réplica"></div>
+            </div>
+            <div class="form-group"><label>Anotação</label><textarea id="and-texto" rows="3" style="resize:vertical"></textarea></div>
+            <div style="text-align:right"><button class="btn btn-sm btn-ouro" onclick="salvarAndamentoJudicial('${id}')">Registrar andamento</button></div>
+          </div>
+          <div id="andamentos-lista"><div class="loading"><span class="spinner"></span> Carregando...</div></div>` : '<p class="vazio" style="margin-top:14px">Salve para lançar andamentos e orientações.</p>'}
+        </div>
+        <div class="modal-footer"><button class="btn btn-outline" onclick="fecharModal()">Fechar</button></div>
+      </div>
+    </div>`);
+  if (id) { carregarOrientacoes('judicial', id); carregarAndamentosJudicial(id); }
+}
+
+async function carregarAndamentosJudicial(id) {
+  procAberto = null; judAberto = id;
+  const box = document.getElementById('andamentos-lista');
+  if (!box) return;
+  try {
+    const lista = await api('GET', 'andamentos', null, `?judicial_id=eq.${id}&order=data.desc`);
+    box.innerHTML = lista.length ? lista.map(a => cardAndamento(a, false)).join('') : '<p class="vazio">Nenhum andamento registrado.</p>';
+  } catch (e) { box.innerHTML = '<p class="vazio">Erro ao carregar os andamentos.</p>'; }
+}
+
+async function salvarAndamentoJudicial(id) {
+  const titulo = document.getElementById('and-titulo').value.trim();
+  const texto = document.getElementById('and-texto').value.trim();
+  const data = document.getElementById('and-data').value || hojeISO();
+  if (!titulo && !texto) { toast('Escreva o andamento antes de registrar.', 'erro'); return; }
+  try {
+    await api('POST', 'andamentos', { judicial_id: id, origem: 'manual', titulo: titulo || null, texto: texto || null, data: `${data}T12:00:00-03:00`, autor: usuarioLogado.nome, conferido: true });
+    document.getElementById('and-titulo').value = ''; document.getElementById('and-texto').value = '';
+    toast('Andamento registrado!', 'ok');
+    carregarAndamentosJudicial(id);
+  } catch (e) { toast('Erro ao registrar.', 'erro'); }
+}
+
+async function salvarJudicial(id) {
+  const v = k => document.getElementById(k).value.trim();
+  const body = {
+    cliente: v('jd-cliente'), numero_cnj: v('jd-numero') ? cnjFormatar(v('jd-numero')) : null, classe: v('jd-classe') || null,
+    vara: v('jd-vara') || null, tribunal: v('jd-tribunal') || null, polo: v('jd-polo') || null, parte_contraria: v('jd-contraria') || null,
+    fase: v('jd-fase') || null, prazo: v('jd-prazo') || null, prazo_descricao: v('jd-prazodesc') || null, situacao: v('jd-situacao'),
+    responsavel: v('jd-resp') || null, link: v('jd-link') || null, pasta_onedrive: v('jd-pasta') || null, observacoes: v('jd-obs') || null,
+    updated_at: new Date().toISOString(),
+  };
+  if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
+  try {
+    body.cliente_id = await garantirCliente(body.cliente);
+    let novoId = id;
+    if (id) await api('PATCH', 'processos_judiciais', body, `?id=eq.${id}`);
+    else { const r = await api('POST', 'processos_judiciais', body); novoId = r[0].id; }
+    toast('Processo salvo!', 'ok');
+    await carregarJudiciais();
+    if (viewAtual === 'judiciais') filtrarJudiciais();
+    abrirJudicial(novoId);
+  } catch (e) { toast('Erro ao salvar.', 'erro'); }
+}
+
+async function excluirJudicial(id) {
+  if (!confirm('Excluir este processo judicial, com seus andamentos e orientações? Esta ação não pode ser desfeita.')) return;
+  try { await api('DELETE', 'processos_judiciais', null, `?id=eq.${id}`); fecharModal(); toast('Processo excluído.', 'ok'); renderJudiciais(); }
+  catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TAMANHO DA LETRA
+// ══════════════════════════════════════════════════════════════════
+const ZOOMS = [1, 1.1, 1.2, 1.3, 1.45];
+let zoomIdx = (() => { try { const r = localStorage.getItem('ce_zoom'); const v = r === null ? NaN : Number(r); return Number.isInteger(v) && v >= 0 && v < ZOOMS.length ? v : 2; } catch (e) { return 2; } })();
+function aplicarZoom() {
+  document.body.style.zoom = ZOOMS[zoomIdx];
+  try { localStorage.setItem('ce_zoom', zoomIdx); } catch (e) {}
+}
+function mudarLetra(d) { zoomIdx = Math.max(0, Math.min(ZOOMS.length - 1, zoomIdx + d)); aplicarZoom(); }
+aplicarZoom();
 
 
 // ══════════════════════════════════════════════════════════════════

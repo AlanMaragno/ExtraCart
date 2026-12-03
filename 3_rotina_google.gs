@@ -18,12 +18,13 @@
  * Depois, execute uma vez a função "instalar" e autorize o acesso.
  */
 
-const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes', 'clientes', 'mensagens', 'lancamentos'];
+const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes', 'clientes', 'mensagens', 'lancamentos', 'processos_judiciais'];
 const PALAVRAS_CARTORIO = [
   'registro de imóveis', 'registro de imoveis', 'registro de imóvel', 'cartório', 'cartorio',
   'ofício', 'oficio', 'serventia', 'tabelionato', 'tabelião', 'tabeliao', 'registrador',
   'nota de exigência', 'nota de exigencia', 'nota devolutiva', 'prenotação', 'prenotacao',
   'protocolo', 'matrícula', 'matricula', 'onr', 'registradores', 'sinter', 'e-protocolo',
+  'eproc', 'intimação', 'intimacao', 'citação', 'citacao', 'tribunal', 'tjsc', 'tjrs', 'tjpr', 'trf4', 'stj', 'jus.br', 'vara', 'publicação', 'diário de justiça', 'pje',
 ];
 const PASTA_BACKUP = 'Controle Extrajudicial - Backups';
 const DIAS_GUARDAR_BACKUP = 60;
@@ -114,6 +115,8 @@ function verificarEmails() {
   const processos = buscarTudo_('processos'); // também mantém o banco ativo
   const prazos = supa_('get', 'prazos?select=id,cliente,servico,area,numero_protocolo,finalizado&finalizado=eq.false')
     .map(z => ({ id: z.id, cliente: z.cliente, tipo: z.servico || z.area, numero_protocolo: z.numero_protocolo, ehPrazo: true }));
+  const judiciais = supa_('get', 'processos_judiciais?select=id,cliente,classe,numero_cnj&situacao=neq.Finalizado&numero_cnj=not.is.null')
+    .map(j => ({ id: j.id, cliente: j.cliente, tipo: j.classe || 'Processo judicial', numero_processo: j.numero_cnj, ehJudicial: true }));
   const threads = GmailApp.search('after:' + desde + ' -from:me -in:chats -in:spam -in:trash', 0, 100);
 
   const candidatos = [];
@@ -122,8 +125,10 @@ function verificarEmails() {
     if (m.getFrom().indexOf(Session.getActiveUser().getEmail()) >= 0) return;
     const assunto = m.getSubject() || '(sem assunto)';
     const corpo = m.getPlainBody() || '';
-    const achado = identificarProcesso_(assunto + '\n' + corpo, processos) || identificarProcesso_(assunto + '\n' + corpo, prazos);
-    if (!achado && !pareceCartorio_(m.getFrom(), assunto)) return;
+    const txt = assunto + '\n' + corpo;
+    const achado = identificarProcesso_(txt, judiciais) || identificarProcesso_(txt, processos) || identificarProcesso_(txt, prazos);
+    const temCnj = /\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/.test(txt);
+    if (!achado && !temCnj && !pareceCartorio_(m.getFrom(), assunto)) return;
     candidatos.push({ m: m, th: th, assunto: assunto, corpo: corpo, achado: achado });
   }));
 
@@ -137,8 +142,9 @@ function verificarEmails() {
 
   if (novos.length) {
     const linhas = novos.map(c => ({
-      processo_id: c.achado && !c.achado.p.ehPrazo ? c.achado.id : null,
+      processo_id: c.achado && !c.achado.p.ehPrazo && !c.achado.p.ehJudicial ? c.achado.id : null,
       prazo_id: c.achado && c.achado.p.ehPrazo ? c.achado.id : null,
+      judicial_id: c.achado && c.achado.p.ehJudicial ? c.achado.id : null,
       origem: 'email',
       data: c.m.getDate().toISOString(),
       titulo: c.assunto.slice(0, 300),
@@ -161,7 +167,7 @@ function avisarEquipe_(novos) {
   if (!destinos) return;
   const url = cfg_('SISTEMA_URL', false);
   const itens = novos.map(c => {
-    const proc = c.achado ? (c.achado.p.cliente + ' — ' + c.achado.p.tipo) : 'Processo não identificado (vincular no sistema)';
+    const proc = c.achado ? ((c.achado.p.ehJudicial ? 'Judicial: ' : '') + c.achado.p.cliente + ' — ' + c.achado.p.tipo) : 'Processo não identificado (vincular no sistema)';
     return '<li style="margin-bottom:10px"><b>' + esc_(c.assunto) + '</b><br>' +
       '<span style="color:#5a6e82">De: ' + esc_(c.m.getFrom()) + '</span><br>' +
       '<span style="color:#1a3a5c">Processo: ' + esc_(proc) + '</span></li>';
@@ -225,6 +231,14 @@ function sincronizarAgenda() {
       data: String(z.prazo).slice(0, 10),
       titulo: 'Prazo: ' + z.cliente + ' — ' + (z.servico || z.area),
       desc: z.area + (z.orgao ? ' · ' + z.orgao : '') + '\nProtocolo: ' + (z.numero_protocolo || '—') + (url ? '\n' + url : ''),
+    };
+  });
+
+  supa_('get', 'processos_judiciais?select=id,cliente,classe,numero_cnj,vara,prazo,prazo_descricao&situacao=neq.Finalizado&prazo=not.is.null').forEach(j => {
+    desejados['ev:j:' + j.id] = {
+      data: String(j.prazo).slice(0, 10),
+      titulo: 'Prazo judicial: ' + j.cliente + ' — ' + (j.prazo_descricao || j.classe || 'processo'),
+      desc: 'Processo: ' + (j.numero_cnj || '—') + (j.vara ? '\n' + j.vara : '') + (url ? '\n' + url : ''),
     };
   });
 
