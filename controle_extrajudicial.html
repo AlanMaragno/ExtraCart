@@ -351,6 +351,24 @@
   .prazo-perto { color: var(--amarelo); font-weight: 600; }
   .and-item.orient { border-left-color: var(--verde); }
   #badge-prazos { background: var(--amarelo); }
+
+  #chat-botao { position: fixed; right: 24px; bottom: 24px; z-index: 900; background: var(--azul); color: var(--branco); border: none; border-radius: 24px; padding: 12px 18px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+  #chat-badge { background: var(--ouro); border-radius: 10px; padding: 1px 7px; margin-left: 4px; font-size: 11px; }
+  #chat-painel { position: fixed; right: 24px; bottom: 80px; z-index: 950; width: 380px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 120px); background: var(--branco); border-radius: 14px; box-shadow: 0 16px 48px rgba(0,0,0,0.25); flex-direction: column; overflow: hidden; }
+  .chat-topo { background: var(--azul); color: var(--branco); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .chat-topo button { background: none; border: none; color: var(--branco); font-size: 16px; cursor: pointer; }
+  #chat-msgs { flex: 1; overflow-y: auto; padding: 12px; background: var(--cinza-bg); }
+  .chat-msg { max-width: 82%; margin-bottom: 10px; }
+  .chat-msg.meu { margin-left: auto; }
+  .chat-meta { font-size: 10px; color: var(--texto-sec); margin-bottom: 2px; }
+  .chat-msg.meu .chat-meta { text-align: right; }
+  .chat-meta a { color: var(--texto-sec); text-decoration: none; margin-left: 4px; }
+  .chat-txt { background: var(--branco); border: 1px solid var(--cinza-bd); border-radius: 10px; padding: 8px 11px; font-size: 13px; white-space: pre-wrap; word-wrap: break-word; }
+  .chat-msg.meu .chat-txt { background: var(--azul-clar); border-color: #c7d9f3; }
+  .chat-envio { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--cinza-bd); align-items: flex-end; }
+  .chat-envio textarea { flex: 1; resize: none; padding: 8px 10px; border: 1.5px solid var(--cinza-bd); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13px; }
+  .vinculos { background: var(--cinza-bg); border-radius: 10px; padding: 10px 14px; margin: 6px 0 4px; font-size: 13px; }
+  .vinculos div { margin: 3px 0; }
 </style>
 </head>
 <body>
@@ -398,6 +416,9 @@
           <span class="icon">⚠️</span> Atrasados
           <span class="sidebar-badge" id="badge-atrasados">0</span>
         </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="clientes">
+          <span class="icon">👤</span> Clientes
+        </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="prazos">
           <span class="icon">⏱️</span> Controle de prazos
           <span class="sidebar-badge" id="badge-prazos" style="display:none">0</span>
@@ -431,6 +452,7 @@
         <div class="sidebar-item" onclick="filtrarTipo('Escritura de Permuta', this)"><span class="icon">🔄</span> Permuta</div>
         <div class="sidebar-item" onclick="filtrarTipo('Due Diligence Imobiliária', this)"><span class="icon">🔍</span> Due Diligence</div>
         <div class="sidebar-item" onclick="filtrarTipo('Doação', this)"><span class="icon">🤝</span> Doação</div>
+        <div class="sidebar-item" onclick="filtrarTipo('Outros', this)"><span class="icon">📁</span> Outros</div>
       </div>
     </aside>
 
@@ -506,7 +528,7 @@ const api = async (method, table, body = null, filter = '', tentativa = 0) => {
     apikey: SUPA_KEY,
     Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
-    Prefer: 'return=representation',
+    Prefer: table.includes('on_conflict=') ? 'resolution=merge-duplicates,return=representation' : 'return=representation',
     Accept: 'application/json',
   };
   const res = await fetch(`${SUPA_URL}/rest/v1/${table}${filter}`, {
@@ -879,6 +901,8 @@ const ETAPAS_MODELO = {
     ['Comunicação ao cliente e entrega das certidões','—'],
   ],
 
+
+  'Outros': [],
 };
 
 // ══════════════════════════════════════════════════════════════════
@@ -936,6 +960,8 @@ async function entrarNoSistema() {
   renderView();
   atualizarBadgeEmails();
   carregarPrazos().catch(() => {});
+  carregarClientes().catch(() => {});
+  montarChat();
 }
 
 async function fazerLogout() {
@@ -948,6 +974,7 @@ async function fazerLogout() {
 }
 
 function sairDaTela() {
+  desmontarChat();
   gravarSessao(null);
   usuarioLogado = null;
   processos = [];
@@ -1252,6 +1279,7 @@ async function salvarNovoProcesso() {
   };
 
   try {
+    body.cliente_id = await garantirCliente(cliente);
     const res = await api('POST', 'processos', body);
     const proc = Array.isArray(res) ? res[0] : res;
 
@@ -1397,6 +1425,7 @@ async function abrirProcesso(id) {
           <div class="form-section-title">Etapas do Procedimento (${etapas.length})</div>
           <div class="etapas-lista">${etapasHtml || '<p style="color:var(--texto-sec);font-size:13px">Nenhuma etapa cadastrada.</p>'}</div>
 
+          ${blocoVinculosProcesso(proc)}
           ${blocoOrientacoes('processo', id)}
 
           <!-- Andamentos -->
@@ -1525,6 +1554,7 @@ function carregandoHtml() {
 function renderView() {
   if (viewAtual === 'emails') return renderEmails();
   if (viewAtual === 'prazos') return renderPrazos();
+  if (viewAtual === 'clientes') return renderClientes();
   if (viewAtual === 'admin' && usuarioLogado && usuarioLogado.papel === 'admin') return renderAdmin();
   renderPainel();
 }
@@ -2087,6 +2117,12 @@ function abrirPrazo(id) {
             ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirPrazo('${id}')">Excluir</button>` : ''}
             <button class="btn btn-sm btn-ouro" onclick="salvarPrazo(${id ? `'${id}'` : 'null'})">Salvar</button>
           </div>
+          ${id ? `<div class="vinculos">
+            ${p.cliente_id ? `<div>👤 Cliente: <span class="link-processo" onclick="abrirCliente('${p.cliente_id}')">${esc((clientes.find(c => c.id === p.cliente_id) || {}).nome || p.cliente)}</span></div>` : ''}
+            <div>📋 Procedimento: ${p.processo_id
+              ? `<span class="link-processo" onclick="abrirProcesso('${p.processo_id}')">${esc(nomeProcesso(p.processo_id) || 'abrir')}</span>`
+              : `<button class="btn btn-sm btn-outline" onclick="criarProcessoDoPrazo('${id}')">Criar procedimento a partir deste registro</button>`}</div>
+          </div>` : ''}
           ${id ? blocoOrientacoes('prazo', id) : '<p class="vazio" style="margin-top:14px">Salve o registro para lançar as orientações ao cliente.</p>'}
         </div>
         <div class="modal-footer"><button class="btn btn-outline" onclick="fecharModal()">Fechar</button></div>
@@ -2109,6 +2145,7 @@ async function salvarPrazo(id) {
   if (document.getElementById('pz-prazoobs')) body.prazo_obs = v('pz-prazoobs') || null;
   if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
   try {
+    body.cliente_id = await garantirCliente(body.cliente);
     let novoId = id;
     if (id) await api('PATCH', 'prazos', body, `?id=eq.${id}`);
     else { const r = await api('POST', 'prazos', body); novoId = r[0].id; }
@@ -2169,6 +2206,7 @@ async function salvarOrientacao(tipo, id) {
     meio: document.getElementById('or-meio').value, texto, autor: usuarioLogado.nome,
   };
   body[tipo === 'prazo' ? 'prazo_id' : 'processo_id'] = id;
+  if (tipo === 'prazo') { const z = prazos.find(x => x.id === id); if (z && z.processo_id) body.processo_id = z.processo_id; }
   try {
     await api('POST', 'orientacoes', body);
     document.getElementById('or-texto').value = '';
@@ -2183,6 +2221,322 @@ async function excluirOrientacao(oid, tipo, id) {
   catch (e) { toast('Erro ao excluir.', 'erro'); }
 }
 
+
+// ══════════════════════════════════════════════════════════════════
+// CLIENTES
+// ══════════════════════════════════════════════════════════════════
+let clientes = [];
+
+function nomeBaseCliente(s) {
+  return String(s || '').replace(/\s*-?\s*\([^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim();
+}
+async function carregarClientes() {
+  clientes = await api('GET', 'clientes', null, '?order=nome.asc');
+}
+// Encontra o cliente pelo nome (ou cria) e devolve o id
+async function garantirCliente(nome) {
+  const base = nomeBaseCliente(nome);
+  if (!base) return null;
+  if (!clientes.length) { try { await carregarClientes(); } catch (e) {} }
+  let c = clientes.find(x => x.nome.toLowerCase() === base.toLowerCase());
+  if (c) return c.id;
+  try {
+    const r = await api('POST', 'clientes', { nome: base });
+    clientes.push(r[0]);
+    return r[0].id;
+  } catch (e) {
+    await carregarClientes();
+    c = clientes.find(x => x.nome.toLowerCase() === base.toLowerCase());
+    return c ? c.id : null;
+  }
+}
+
+async function renderClientes() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try {
+    await Promise.all([carregarClientes(), carregarPrazos(), carregarProcessos()]);
+  } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os clientes</h3></div>'; return; }
+  if (viewAtual !== 'clientes') return;
+  area.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">Clientes</div><div class="section-sub">${clientes.length} cliente(s) · procedimentos, prazos e orientações de cada um</div></div>
+      <button class="btn btn-ouro" onclick="abrirCliente(null)">+ Novo cliente</button>
+    </div>
+    <div class="filtros"><input type="text" id="fc-busca" placeholder="Buscar cliente, CPF/CNPJ, telefone..." oninput="filtrarClientes()"></div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Cliente</th><th>CPF / CNPJ</th><th>Contato</th><th>Em andamento</th><th>Finalizados</th><th></th></tr></thead>
+      <tbody id="tbody-clientes"></tbody>
+    </table></div>`;
+  filtrarClientes();
+}
+
+function filtrarClientes() {
+  const q = (document.getElementById('fc-busca')?.value || '').toLowerCase();
+  const lista = clientes.filter(c => [c.nome, c.documento, c.telefone, c.email].join(' ').toLowerCase().includes(q));
+  document.getElementById('tbody-clientes').innerHTML = lista.length ? lista.map(c => {
+    const procs = processos.filter(p => p.cliente_id === c.id);
+    const ativos = procs.filter(p => p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado').length;
+    return `<tr>
+      <td class="td-cliente"><span class="link-processo" onclick="abrirCliente('${c.id}')">${esc(c.nome)}</span></td>
+      <td style="font-size:12px">${esc(c.documento) || '—'}</td>
+      <td style="font-size:12px">${esc([c.telefone, c.email].filter(Boolean).join(' · ')) || '—'}</td>
+      <td>${ativos ? `<b>${ativos}</b>` : '0'}</td>
+      <td style="color:var(--texto-sec)">${procs.length - ativos}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="abrirCliente('${c.id}')">Ver</button></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6"><div class="empty-state"><div class="icon">👤</div><h3>Nenhum cliente encontrado</h3></div></td></tr>';
+}
+
+async function abrirCliente(id) {
+  if (!clientes.length) { try { await carregarClientes(); } catch (e) {} }
+  const c = id ? clientes.find(x => x.id === id) : {};
+  if (id && !c) return;
+  const procs = id ? processos.filter(p => p.cliente_id === id) : [];
+  const pzs = id ? prazos.filter(p => p.cliente_id === id) : [];
+  let orients = [];
+  if (id && procs.length) {
+    try { orients = await api('GET', 'orientacoes', null, `?processo_id=in.(${procs.map(p => p.id).join(',')})&order=data.desc,created_at.desc`); } catch (e) {}
+  }
+  const outros = clientes.filter(x => x.id !== id);
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:860px">
+        <div class="modal-header">
+          <div><h2>${id ? esc(c.nome) : 'Novo cliente'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${id ? `${procs.length} procedimento(s) · ${pzs.length} registro(s) no controle de prazos` : 'Cadastro'}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-section-title">Dados do cliente</div>
+          <div class="form-row">
+            <div class="form-group"><label>Nome *</label><input type="text" id="cl-nome" value="${esc(c.nome)}"></div>
+            <div class="form-group"><label>CPF / CNPJ</label><input type="text" id="cl-doc" value="${esc(c.documento)}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Telefone / WhatsApp</label><input type="text" id="cl-tel" value="${esc(c.telefone)}"></div>
+            <div class="form-group"><label>E-mail</label><input type="text" id="cl-email" value="${esc(c.email)}"></div>
+          </div>
+          <div class="form-group"><label>Endereço</label><input type="text" id="cl-end" value="${esc(c.endereco)}"></div>
+          <div class="form-group"><label>Observações</label><textarea id="cl-obs" rows="2" style="resize:vertical">${esc(c.observacoes)}</textarea></div>
+          <div style="text-align:right">
+            <button class="btn btn-sm btn-ouro" onclick="salvarCliente(${id ? `'${id}'` : 'null'})">Salvar cliente</button>
+          </div>
+          ${id ? `
+          <div class="form-section-title">Procedimentos (${procs.length})</div>
+          ${procs.length ? `<table class="fin-tab"><tbody>${procs.map(p => `<tr>
+            <td><span class="link-processo" onclick="abrirProcesso('${p.id}')">${esc(p.tipo)}</span>${p.ri_competente ? `<div class="td-area">${esc(p.ri_competente)}</div>` : ''}</td>
+            <td style="font-size:12px;font-family:monospace">${esc(p.numero_protocolo) || '—'}</td>
+            <td>${badgeStatus(p.status_geral)}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum procedimento.</p>'}
+
+          <div class="form-section-title">Controle de prazos (${pzs.length})</div>
+          ${pzs.length ? `<table class="fin-tab"><tbody>${pzs.map(z => `<tr>
+            <td><span class="link-processo" onclick="abrirPrazo('${z.id}')">${esc(z.servico || z.area)}</span><div class="td-area">${esc(z.area)}</div></td>
+            <td style="font-size:12px">${esc(z.etapa) || '—'}</td>
+            <td style="font-size:12px">${celulaPrazo(z)}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum registro.</p>'}
+
+          <div class="form-section-title">Orientações passadas ao cliente (${orients.length})</div>
+          ${orients.length ? orients.map(o => `<div class="and-item orient">
+            <div class="and-topo"><span class="and-origem">💬 ${esc(o.meio || 'Orientação')}</span><span>${fmtData(o.data)}</span>${o.autor ? `<span>· ${esc(o.autor)}</span>` : ''}
+            <span>· ${esc((processos.find(p => p.id === o.processo_id) || {}).tipo || '')}</span></div>
+            <div class="and-texto" style="border:none;margin:0;padding:0">${esc(o.texto)}</div></div>`).join('') : '<p class="vazio">Nenhuma orientação registrada. Elas são lançadas dentro de cada procedimento.</p>'}
+
+          <div class="form-section-title">Juntar cadastros duplicados</div>
+          <p class="vazio" style="margin-top:0">Se este cliente estiver cadastrado duas vezes, escolha o outro cadastro: tudo dele passa para este, e o duplicado é apagado.</p>
+          <div class="fin-linha">
+            <select id="cl-mesclar" style="flex:1;padding:8px 10px;border:1.5px solid var(--cinza-bd);border-radius:6px;font-family:Inter,sans-serif;font-size:12px">
+              <option value="">Escolha o cadastro duplicado…</option>
+              ${outros.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}
+            </select>
+            <button class="btn btn-sm btn-outline" onclick="mesclarCliente('${id}')">Juntar neste cliente</button>
+            <button class="btn btn-sm btn-danger" onclick="excluirCliente('${id}')">Excluir cliente</button>
+          </div>` : ''}
+        </div>
+        <div class="modal-footer"><button class="btn btn-outline" onclick="fecharModal()">Fechar</button></div>
+      </div>
+    </div>`);
+}
+
+async function salvarCliente(id) {
+  const v = k => document.getElementById(k).value.trim();
+  const body = { nome: v('cl-nome'), documento: v('cl-doc') || null, telefone: v('cl-tel') || null, email: v('cl-email') || null, endereco: v('cl-end') || null, observacoes: v('cl-obs') || null };
+  if (!body.nome) { toast('Informe o nome.', 'erro'); return; }
+  try {
+    let novoId = id;
+    if (id) await api('PATCH', 'clientes', body, `?id=eq.${id}`);
+    else { const r = await api('POST', 'clientes', body); novoId = r[0].id; }
+    toast('Cliente salvo!', 'ok');
+    await carregarClientes();
+    if (viewAtual === 'clientes') filtrarClientes();
+    abrirCliente(novoId);
+  } catch (e) { toast(String(e.message).includes('clientes_nome_unico') ? 'Já existe um cliente com esse nome.' : 'Erro ao salvar.', 'erro'); }
+}
+
+async function mesclarCliente(id) {
+  const outro = document.getElementById('cl-mesclar').value;
+  if (!outro) { toast('Escolha o cadastro duplicado.', 'erro'); return; }
+  const nomeOutro = (clientes.find(x => x.id === outro) || {}).nome;
+  if (!confirm(`Passar tudo de "${nomeOutro}" para este cliente e apagar o cadastro "${nomeOutro}"?`)) return;
+  try {
+    await api('PATCH', 'processos', { cliente_id: id }, `?cliente_id=eq.${outro}`);
+    await api('PATCH', 'prazos', { cliente_id: id }, `?cliente_id=eq.${outro}`);
+    await api('DELETE', 'clientes', null, `?id=eq.${outro}`);
+    toast('Cadastros juntados.', 'ok');
+    await Promise.all([carregarClientes(), carregarProcessos(), carregarPrazos()]);
+    if (viewAtual === 'clientes') filtrarClientes();
+    abrirCliente(id);
+  } catch (e) { toast('Erro ao juntar.', 'erro'); }
+}
+
+async function excluirCliente(id) {
+  if (!confirm('Excluir o cadastro deste cliente? Os procedimentos e prazos dele continuam no sistema, apenas sem o vínculo.')) return;
+  try {
+    await api('DELETE', 'clientes', null, `?id=eq.${id}`);
+    fecharModal(); toast('Cliente excluído.', 'ok');
+    renderClientes();
+  } catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+// Cria um procedimento a partir de um registro do controle de prazos
+async function criarProcessoDoPrazo(prazoId) {
+  const z = prazos.find(x => x.id === prazoId);
+  if (!z) return;
+  const tipo = tipoDoServico(z.servico);
+  try {
+    const cid = z.cliente_id || await garantirCliente(z.cliente);
+    const r = await api('POST', 'processos', {
+      tipo, cliente: z.cliente, cliente_id: cid, ri_competente: z.orgao, numero_protocolo: z.numero_protocolo,
+      responsavel: z.responsavel, data_abertura: z.data_protocolo, prazo_final: z.prazo,
+      observacoes: [z.servico, z.observacoes].filter(Boolean).join(' — ') || null,
+      status_geral: z.finalizado ? 'Cumprido' : 'Em andamento', created_by: usuarioLogado.nome,
+    });
+    const proc = r[0];
+    const etapas = (ETAPAS_MODELO[tipo] || []).map((e, i) => ({ processo_id: proc.id, numero: i + 1, descricao: e[0], prazo_referencia: e[1], status: 'Não iniciado' }));
+    if (etapas.length && !z.finalizado) await api('POST', 'etapas', etapas);
+    await api('PATCH', 'prazos', { processo_id: proc.id, cliente_id: cid }, `?id=eq.${prazoId}`);
+    toast('Procedimento criado!', 'ok');
+    await Promise.all([carregarProcessos(), carregarPrazos()]);
+    abrirPrazo(prazoId);
+  } catch (e) { toast('Erro ao criar o procedimento.', 'erro'); }
+}
+
+function tipoDoServico(s) {
+  s = String(s || '').toLowerCase();
+  const t = [
+    [/usucapi/.test(s) && /judicial/.test(s) && !/extrajud/.test(s), 'Usucapião Judicial'],
+    [/usucapi/.test(s), 'Usucapião Extrajudicial'],
+    [/retifica/.test(s), 'Retificação Administrativa'],
+    [/institui[cç][aã]o de condom/.test(s), 'Instituição de Condomínio'],
+    [/incorpora/.test(s), 'Incorporação de Condomínio'],
+    [/loteamento|desmembramento/.test(s), 'Loteamento e Desmembramento'],
+    [/[ae]strema|[ae]xtrema/.test(s), 'Extremação'],
+    [/altera[cç][aã]o de divisas/.test(s), 'Alteração de Divisas'],
+    [/desdobro/.test(s), 'Desdobro'],
+    [/adjudica/.test(s), 'Adjudicação Compulsória Extrajudicial'],
+    [/parcelamento.*rural/.test(s), 'Parcelamento de Solo Rural'],
+    [/constru[cç][aã]o/.test(s) && /av/.test(s), 'Averbação de Construção'],
+    [/permuta/.test(s), 'Escritura de Permuta'],
+    [/compra e venda/.test(s), 'Escritura de Compra e Venda'],
+    [/doa[cç][aã]o/.test(s), 'Doação'],
+    [/due diligence/.test(s), 'Due Diligence Imobiliária'],
+  ].find(x => x[0]);
+  return t ? t[1] : 'Outros';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CHAT DA EQUIPE
+// ══════════════════════════════════════════════════════════════════
+let chatAberto = false, chatTimer = null, chatUltimo = null;
+
+function montarChat() {
+  if (document.getElementById('chat-botao')) return;
+  document.body.insertAdjacentHTML('beforeend', `
+    <button id="chat-botao" onclick="alternarChat()">💬 Chat <span id="chat-badge" style="display:none">0</span></button>
+    <div id="chat-painel" style="display:none">
+      <div class="chat-topo"><b>Chat da equipe</b><button onclick="alternarChat()">✕</button></div>
+      <div id="chat-msgs"><div class="loading"><span class="spinner"></span></div></div>
+      <div class="chat-envio">
+        <textarea id="chat-texto" rows="2" placeholder="Escreva uma mensagem… (Enter envia, Shift+Enter quebra linha)"></textarea>
+        <button class="btn btn-sm btn-ouro" onclick="enviarMensagem()">Enviar</button>
+      </div>
+    </div>`);
+  document.getElementById('chat-texto').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarMensagem(); }
+  });
+  chatTimer = setInterval(() => { if (usuarioLogado) atualizarChat(); }, 8000);
+  atualizarChat();
+}
+
+function desmontarChat() {
+  clearInterval(chatTimer); chatTimer = null; chatAberto = false; chatUltimo = null;
+  ['chat-botao', 'chat-painel'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
+}
+
+async function alternarChat() {
+  chatAberto = !chatAberto;
+  document.getElementById('chat-painel').style.display = chatAberto ? 'flex' : 'none';
+  if (chatAberto) { chatUltimo = null; await atualizarChat(); document.getElementById('chat-texto').focus(); }
+}
+
+async function atualizarChat() {
+  try {
+    if (chatAberto) {
+      const msgs = (await api('GET', 'mensagens', null, '?order=created_at.desc&limit=100')).reverse();
+      const ultimo = msgs.length ? msgs[msgs.length - 1].id : 'vazio';
+      if (ultimo !== chatUltimo) {
+        chatUltimo = ultimo;
+        const box = document.getElementById('chat-msgs');
+        box.innerHTML = msgs.length ? msgs.map(m => {
+          const meu = sessao && m.autor_id === sessao.user.id;
+          return `<div class="chat-msg ${meu ? 'meu' : ''}">
+            <div class="chat-meta">${meu ? 'Você' : esc(m.autor_nome || '')} · ${fmtDataHora(m.created_at)}
+            ${meu ? `<a href="#" onclick="apagarMensagem('${m.id}');return false" title="Apagar">✕</a>` : ''}</div>
+            <div class="chat-txt">${esc(m.texto)}</div></div>`;
+        }).join('') : '<p class="vazio" style="text-align:center;margin-top:40px">Nenhuma mensagem ainda.</p>';
+        box.scrollTop = box.scrollHeight;
+      }
+      await api('POST', 'chat_leitura?on_conflict=perfil_id', { perfil_id: sessao.user.id, lido_em: new Date().toISOString() });
+      // upsert
+      document.getElementById('chat-badge').style.display = 'none';
+    } else {
+      const lido = await api('GET', 'chat_leitura', null, `?perfil_id=eq.${sessao.user.id}`);
+      const desde = lido.length ? lido[0].lido_em : '1970-01-01T00:00:00Z';
+      const novas = await api('GET', 'mensagens', null, `?select=id&created_at=gt.${encodeURIComponent(desde)}&autor_id=neq.${sessao.user.id}`);
+      const b = document.getElementById('chat-badge');
+      if (b) { b.textContent = novas.length; b.style.display = novas.length ? '' : 'none'; }
+    }
+  } catch (e) {}
+}
+
+async function enviarMensagem() {
+  const campo = document.getElementById('chat-texto');
+  const texto = campo.value.trim();
+  if (!texto) return;
+  campo.value = '';
+  try {
+    await api('POST', 'mensagens', { texto, autor_nome: usuarioLogado.nome });
+    chatUltimo = null;
+    atualizarChat();
+  } catch (e) { campo.value = texto; toast('Erro ao enviar a mensagem.', 'erro'); }
+}
+
+async function apagarMensagem(id) {
+  if (!confirm('Apagar esta mensagem?')) return;
+  try { await api('DELETE', 'mensagens', null, `?id=eq.${id}`); chatUltimo = null; atualizarChat(); }
+  catch (e) { toast('Erro ao apagar.', 'erro'); }
+}
+
+
+function blocoVinculosProcesso(proc) {
+  const pzs = prazos.filter(z => z.processo_id === proc.id);
+  const cli = clientes.find(c => c.id === proc.cliente_id);
+  if (!cli && !pzs.length) return '';
+  return `<div class="vinculos">
+    ${cli ? `<div>👤 Cliente: <span class="link-processo" onclick="abrirCliente('${cli.id}')">${esc(cli.nome)}</span></div>` : ''}
+    ${pzs.map(z => `<div>⏱️ Controle de prazos: <span class="link-processo" onclick="abrirPrazo('${z.id}')">${esc(z.area)} — ${esc(z.etapa || z.servico || '')}</span> ${!z.finalizado && z.prazo ? '· prazo ' + fmtData(z.prazo) : ''}</div>`).join('')}
+  </div>`;
+}
 
 // ══════════════════════════════════════════════════════════════════
 // TOAST
