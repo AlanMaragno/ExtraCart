@@ -587,6 +587,45 @@
   .mx-op .vz { color: #a0aabb; font-style: italic; }
   .mx-cab { display: grid; grid-template-columns: 130px 1fr 1fr; gap: 0; font-size: 12px; margin-bottom: 6px; }
   .mx-resumo { background: var(--cinza-bg); border-radius: 10px; padding: 10px 14px; font-size: 12.5px; margin: 14px 0; line-height: 1.6; }
+
+  .mes-nav { display: flex; align-items: center; gap: 8px; }
+  .mes-nav button.seta { width: 34px; height: 34px; border: 1px solid var(--cinza-bd); border-radius: 8px; background: #fff; cursor: pointer; font-size: 16px; color: var(--texto); }
+  .mes-nav button.seta:hover { border-color: var(--azul-med); color: var(--azul-med); }
+  .mes-nav .mes-nome { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; min-width: 190px; text-align: center; }
+  .mes-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0; }
+  .mes-card { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; padding: 16px 18px; box-shadow: var(--sombra); }
+  .mes-card .label { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #7a879b; }
+  .mes-card .valor { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+  .mes-card .det { font-size: 12px; color: var(--texto-sec); line-height: 1.6; }
+  .mes-card.ent .valor { color: #15803d; } .mes-card.sai .valor { color: #c42b2b; }
+  .mes-card.res { background: var(--noite); border-color: var(--noite); color: #fff; }
+  .mes-card.res .label, .mes-card.res .det { color: rgba(255,255,255,.65); }
+  .mes-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .mes-lista { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); overflow: hidden; }
+  .mes-lista h3 { font-size: 14px; font-weight: 700; padding: 13px 16px; border-bottom: 1px solid var(--cinza-bd); display: flex; justify-content: space-between; }
+  .mes-lista h3 span { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mes-item { display: grid; grid-template-columns: 46px 1fr auto auto; gap: 10px; align-items: center; padding: 9px 16px; border-bottom: 1px solid #eef1f5; font-size: 13px; }
+  .mes-item:hover { background: #f8fafd; }
+  .mes-item .dia { font-weight: 700; color: var(--texto-sec); font-variant-numeric: tabular-nums; }
+  .mes-item .ds { min-width: 0; cursor: pointer; }
+  .mes-item .ds b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mes-item .ds small { color: var(--texto-sec); font-size: 11.5px; }
+  .mes-item .vl { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mes-item.quitado .vl, .mes-item.quitado .ds b { color: #9aa5b5; text-decoration: line-through; }
+  .mes-item .ck { width: 26px; height: 26px; border: 1.5px solid #cdd5e0; border-radius: 50%; background: #fff; cursor: pointer; font-size: 13px; color: transparent; }
+  .mes-item .ck:hover { border-color: #15803d; color: #15803d; }
+  .mes-item.quitado .ck { background: #15803d; border-color: #15803d; color: #fff; }
+  .mes-item.vencido .dia { color: #c42b2b; }
+  .mes-cat { padding: 10px 16px 14px; border-top: 1px solid var(--cinza-bd); background: #fafbfd; }
+  .mes-cat-l { display: grid; grid-template-columns: 150px 1fr 90px; gap: 10px; align-items: center; font-size: 12px; margin-top: 6px; }
+  .mes-cat-l .barra { height: 6px; background: #e8edf3; border-radius: 3px; overflow: hidden; }
+  .mes-cat-l .barra i { display: block; height: 100%; background: #c42b2b; opacity: .7; border-radius: 3px; }
+  .mes-cat-l .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .ano-tab td, .ano-tab th { text-align: right; font-variant-numeric: tabular-nums; }
+  .ano-tab td:first-child, .ano-tab th:first-child { text-align: left; }
+  .ano-tab tr.sel td { background: #eef4ff; font-weight: 600; }
+  .ano-tab tr { cursor: pointer; }
+  @media (max-width: 1100px) { .mes-cards { grid-template-columns: 1fr 1fr; } .mes-colunas { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -2910,7 +2949,8 @@ function blocoVinculosProcesso(proc) {
 // ADMINISTRATIVO: CONTAS A RECEBER, A PAGAR E CALENDÁRIO
 // ══════════════════════════════════════════════════════════════════
 let lancs = [];
-let abaAdmin = 'receber';
+let abaAdmin = 'mes';
+let mesVisao = hojeISO().slice(0, 7);
 let mesCal = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 let filtroContas = { status: 'abertas', periodo: 'todos' };
 const CATEGORIAS = {
@@ -3027,15 +3067,99 @@ async function renderAdmin() {
   try { await Promise.all([carregarFinanceiro(), carregarLancamentos(), carregarSaldos().catch(() => { saldos = []; }), clientes.length ? null : carregarClientes()]); }
   catch (e) { area.innerHTML = '<div class="empty-state"><h3>Acesso não autorizado ou erro de conexão</h3></div>'; return; }
   if (viewAtual !== 'admin') return;
-  const abas = [['receber', '↓ Contas a receber'], ['pagar', '↑ Contas a pagar'], ['extrato', 'Saldo e extrato'], ['calendario', 'Calendário'], ['contratos', 'Contratos e honorários']]
+  const abas = [['mes', 'Visão do mês'], ['receber', '↓ Contas a receber'], ['pagar', '↑ Contas a pagar'], ['extrato', 'Saldo e extrato'], ['calendario', 'Calendário'], ['contratos', 'Contratos e honorários']]
     .map(([k, t]) => `<button class="aba ${abaAdmin === k ? 'ativa' : ''}" onclick="trocarAbaAdmin('${k}')">${t}</button>`).join('');
   area.innerHTML = `${faixaSaldo()}<div class="abas" style="margin-bottom:20px">${abas}</div><div id="admin-conteudo"></div>`;
-  if (abaAdmin === 'extrato') renderExtrato();
+  if (abaAdmin === 'mes') renderMes();
+  else if (abaAdmin === 'extrato') renderExtrato();
   else if (abaAdmin === 'calendario') renderCalendario();
   else if (abaAdmin === 'contratos') renderContratos();
   else renderContas(abaAdmin);
 }
 function trocarAbaAdmin(a) { abaAdmin = a; renderAdmin(); }
+// ── Visão do mês: entradas, saídas e resultado
+const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function mudarMes(delta) {
+  const [a, m] = mesVisao.split('-').map(Number);
+  const d = new Date(a, m - 1 + delta, 1);
+  mesVisao = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  renderMes();
+}
+function irParaMes(v) { if (v) { mesVisao = v; renderMes(); } }
+function renderMes() {
+  const box = document.getElementById('admin-conteudo');
+  const [ano, mes] = mesVisao.split('-').map(Number);
+  const doMes = lancs.filter(l => (l.vencimento || '').slice(0, 7) === mesVisao);
+  const ent = doMes.filter(l => l.tipo === 'receber').sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const sai = doMes.filter(l => l.tipo === 'pagar').sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const soma = arr => arr.reduce((s, l) => s + Number(l.valor), 0);
+  const tE = soma(ent), tS = soma(sai);
+  const eRec = soma(ent.filter(l => l.pago)), sPag = soma(sai.filter(l => l.pago));
+  const fim = `${mesVisao}-${String(new Date(ano, mes, 0).getDate()).padStart(2, '0')}`;
+  const s = calcSaldo();
+  const projetado = s.atual + lancs.filter(l => !l.pago && l.vencimento <= fim).reduce((t, l) => t + sinal(l), 0);
+  const passado = fim < hojeISO();
+  // despesas por categoria
+  const cats = {};
+  sai.forEach(l => { const c = l.categoria || 'Outros'; cats[c] = (cats[c] || 0) + Number(l.valor); });
+  const catOrd = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const maxCat = catOrd.length ? catOrd[0][1] : 1;
+  const item = l => `<div class="mes-item ${l.pago ? 'quitado' : ''} ${!l.pago && diasAte(l.vencimento) < 0 ? 'vencido' : ''}">
+      <span class="dia">${l.vencimento.slice(8, 10)}/${l.vencimento.slice(5, 7)}</span>
+      <span class="ds" onclick="abrirLancamento('${l.id}')"><b>${esc(l.descricao)}</b><small>${esc(l.contraparte || l.categoria || '')}${l.parcela ? ' · ' + esc(l.parcela.replace('/', ' de ')) : ''}</small></span>
+      <span class="vl">${brl(l.valor)}</span>
+      <button class="ck" title="${l.pago ? 'Desfazer baixa' : (l.tipo === 'receber' ? 'Marcar como recebido' : 'Marcar como pago')}" onclick="marcarLancamento('${l.id}', ${!l.pago})">✓</button>
+    </div>`;
+  // ano
+  const linhasAno = Array.from({ length: 12 }, (_, i) => {
+    const k = `${ano}-${String(i + 1).padStart(2, '0')}`;
+    const lm = lancs.filter(l => (l.vencimento || '').slice(0, 7) === k);
+    const r = soma(lm.filter(l => l.tipo === 'receber')), p = soma(lm.filter(l => l.tipo === 'pagar'));
+    return { k, nome: NOMES_MES[i], r, p };
+  });
+  const totR = linhasAno.reduce((t, x) => t + x.r, 0), totP = linhasAno.reduce((t, x) => t + x.p, 0);
+  box.innerHTML = `
+    <div class="section-header" style="align-items:center">
+      <div class="mes-nav">
+        <button class="seta" onclick="mudarMes(-1)" title="Mês anterior">‹</button>
+        <div class="mes-nome">${NOMES_MES[mes - 1][0].toUpperCase() + NOMES_MES[mes - 1].slice(1)} de ${ano}</div>
+        <button class="seta" onclick="mudarMes(1)" title="Próximo mês">›</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="month" value="${mesVisao}" onchange="irParaMes(this.value)" style="padding:7px 10px;border:1px solid #d5dce6;border-radius:8px;font-family:Inter,sans-serif">
+        <button class="btn btn-sm btn-outline" onclick="irParaMes(hojeISO().slice(0,7))">Mês atual</button>
+      </div>
+    </div>
+    <div class="mes-cards">
+      <div class="mes-card ent"><div class="label">A receber no mês</div><div class="valor">${brl(tE)}</div>
+        <div class="det">${ent.length} lançamento(s)<br>Recebido ${brl(eRec)} · falta ${brl(tE - eRec)}</div></div>
+      <div class="mes-card sai"><div class="label">Despesas do mês</div><div class="valor">${brl(tS)}</div>
+        <div class="det">${sai.length} lançamento(s)<br>Pago ${brl(sPag)} · falta ${brl(tS - sPag)}</div></div>
+      <div class="mes-card"><div class="label">Resultado do mês</div><div class="valor" style="color:${tE - tS < 0 ? '#c42b2b' : 'var(--texto)'}">${brl(tE - tS)}</div>
+        <div class="det">a receber − despesas</div></div>
+      <div class="mes-card res"><div class="label">${passado ? 'Saldo em conta hoje' : 'Saldo previsto no fim do mês'}</div><div class="valor">${brl(passado ? s.atual : projetado)}</div>
+        <div class="det">${passado ? 'mês já encerrado' : 'saldo atual + tudo em aberto até ' + fmtData(fim)}</div></div>
+    </div>
+    <div class="mes-colunas">
+      <div class="mes-lista"><h3>Entradas <span style="color:#15803d">${brl(tE)}</span></h3>
+        ${ent.map(item).join('') || '<div class="ag-vazio">Nada a receber neste mês.</div>'}
+        <div style="padding:10px 16px"><button class="btn btn-sm btn-outline" onclick="abrirLancamento(null,'receber')">+ Conta a receber</button></div></div>
+      <div class="mes-lista"><h3>Despesas <span style="color:#c42b2b">${brl(tS)}</span></h3>
+        ${sai.map(item).join('') || '<div class="ag-vazio">Nenhuma despesa lançada neste mês.</div>'}
+        ${catOrd.length ? `<div class="mes-cat"><div style="font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#7a879b">Por categoria</div>
+          ${catOrd.map(([c, v]) => `<div class="mes-cat-l"><span>${esc(c)}</span><span class="barra"><i style="width:${Math.max(4, v / maxCat * 100)}%"></i></span><span class="v">${brl(v)}</span></div>`).join('')}</div>` : ''}
+        <div style="padding:10px 16px"><button class="btn btn-sm btn-outline" onclick="abrirLancamento(null,'pagar')">+ Despesa</button></div></div>
+    </div>
+    <div class="form-section-title" style="margin-top:26px">Resumo de ${ano}</div>
+    <div class="tabela-wrap"><table class="ano-tab">
+      <thead><tr><th>Mês</th><th>A receber</th><th>Despesas</th><th>Resultado</th></tr></thead>
+      <tbody>${linhasAno.map(x => `<tr class="${x.k === mesVisao ? 'sel' : ''}" onclick="irParaMes('${x.k}')"><td style="text-transform:capitalize">${x.nome}</td>
+        <td style="color:#15803d">${x.r ? brl(x.r) : '—'}</td><td style="color:#c42b2b">${x.p ? brl(x.p) : '—'}</td>
+        <td style="font-weight:600;color:${x.r - x.p < 0 ? '#c42b2b' : 'var(--texto)'}">${x.r || x.p ? brl(x.r - x.p) : '—'}</td></tr>`).join('')}
+        <tr style="background:#f8fafc;font-weight:700"><td>Total do ano</td><td>${brl(totR)}</td><td>${brl(totP)}</td><td>${brl(totR - totP)}</td></tr></tbody>
+    </table></div>`;
+}
+
 
 // ── Listas (a receber / a pagar)
 function renderContas(tipo) {
