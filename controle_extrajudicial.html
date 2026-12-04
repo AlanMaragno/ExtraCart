@@ -626,6 +626,16 @@
   .ano-tab tr.sel td { background: #eef4ff; font-weight: 600; }
   .ano-tab tr { cursor: pointer; }
   @media (max-width: 1100px) { .mes-cards { grid-template-columns: 1fr 1fr; } .mes-colunas { grid-template-columns: 1fr; } }
+
+  .susp-box { background: #fffbeb; border: 1px solid #f3d38b; border-radius: 12px; margin-bottom: 18px; overflow: hidden; }
+  .susp-box summary { cursor: pointer; padding: 12px 16px; font-size: 13.5px; font-weight: 600; color: #8a5a00; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  .susp-box summary::-webkit-details-marker { display: none; }
+  .susp-box summary .tot { font-variant-numeric: tabular-nums; }
+  .susp-box .mes-item { background: #fff; }
+  .susp-box .dica { font-size: 12px; color: #8a5a00; padding: 0 16px 10px; font-weight: 400; }
+  .btn-susp { background: #fff; border: 1px solid #f3d38b; color: #8a5a00; }
+  .btn-susp:hover { background: #fffbeb; }
+  .tag-susp { background: #fff3cd; color: #8a5a00; border-radius: 20px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -2948,7 +2958,7 @@ function blocoVinculosProcesso(proc) {
 // ══════════════════════════════════════════════════════════════════
 // ADMINISTRATIVO: CONTAS A RECEBER, A PAGAR E CALENDÁRIO
 // ══════════════════════════════════════════════════════════════════
-let lancs = [];
+let lancs = [], lancsTodos = [], lancsSusp = [];
 let abaAdmin = 'mes';
 let mesVisao = hojeISO().slice(0, 7);
 let mesCal = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
@@ -3058,7 +3068,9 @@ function renderExtrato() {
       </tbody></table></div>`;
 }
 async function carregarLancamentos() {
-  lancs = await api('GET', 'lancamentos', null, '?order=vencimento.asc,created_at.asc');
+  lancsTodos = await api('GET', 'lancamentos', null, '?order=vencimento.asc,created_at.asc');
+  lancs = lancsTodos.filter(l => !l.suspenso);
+  lancsSusp = lancsTodos.filter(l => l.suspenso);
 }
 
 async function renderAdmin() {
@@ -3077,6 +3089,53 @@ async function renderAdmin() {
   else renderContas(abaAdmin);
 }
 function trocarAbaAdmin(a) { abaAdmin = a; renderAdmin(); }
+// ── Lançamentos suspensos (recebem na finalização do processo)
+function blocoSuspensos() {
+  if (!lancsSusp.length) return '';
+  const tot = lancsSusp.reduce((t, l) => t + Number(l.valor), 0);
+  return `<details class="susp-box"><summary><span>Suspensos — recebem na finalização do processo (${lancsSusp.length})</span><span class="tot">${brl(tot)} ▾</span></summary>
+    <div class="dica">Não entram nos totais, no saldo previsto nem no calendário. Quando o valor for de fato receber, clique em "Ativar".</div>
+    ${lancsSusp.map(l => `<div class="mes-item">
+      <span class="dia" style="font-size:11px">—</span>
+      <span class="ds" onclick="abrirLancamento('${l.id}')"><b>${esc(l.descricao)}</b><small>${esc(l.contraparte || '')}${l.parcela ? ' · ' + esc(l.parcela.replace('/', ' de ')) : ''}</small></span>
+      <span class="vl">${brl(l.valor)}</span>
+      <button class="btn btn-sm btn-outline" onclick="abrirAtivar('${l.id}')">Ativar</button>
+    </div>`).join('')}</details>`;
+}
+async function suspenderLancamento(id) {
+  try {
+    await api('PATCH', 'lancamentos', { suspenso: true }, `?id=eq.${id}`);
+    toast('Suspenso: fica fora dos totais até ser ativado.', 'ok');
+    await recarregarAdmin();
+  } catch (e) { toast('Erro ao suspender. Confira se o banco já foi atualizado.', 'erro'); }
+}
+function abrirAtivar(id) {
+  const l = lancsTodos.find(x => x.id === id);
+  if (!l) return;
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:480px">
+        <div class="modal-header"><div><h2>Ativar valor suspenso</h2><div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(l.descricao)} · ${brl(l.valor)}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-group"><label>Quando vai entrar?</label><input type="date" id="at-data" value="${hojeISO()}"></div>
+          <label class="chk" style="font-size:13px;margin-bottom:14px"><input type="checkbox" id="at-pago" checked> Já recebi esse valor</label>
+          <div style="text-align:right"><button class="btn btn-sm btn-ouro" onclick="confirmarAtivar('${id}')">Ativar</button></div>
+        </div></div></div>`);
+}
+async function confirmarAtivar(id) {
+  const data = document.getElementById('at-data').value || hojeISO();
+  const pago = document.getElementById('at-pago').checked;
+  try {
+    const r = await api('PATCH', 'lancamentos', { suspenso: false, vencimento: data, pago, data_pagamento: pago ? data : null }, `?id=eq.${id}`);
+    if (r && r[0]) await sincronizarRecebimento(r[0]);
+    fecharModal();
+    toast(pago ? 'Valor recebido e somado ao saldo.' : 'Valor ativado no mês escolhido.', 'ok');
+    await recarregarAdmin();
+  } catch (e) { toast('Erro ao ativar.', 'erro'); }
+}
+
 // ── Visão do mês: entradas, saídas e resultado
 const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 function mudarMes(delta) {
@@ -3132,7 +3191,7 @@ function renderMes() {
     </div>
     <div class="mes-cards">
       <div class="mes-card ent"><div class="label">A receber no mês</div><div class="valor">${brl(tE)}</div>
-        <div class="det">${ent.length} lançamento(s)<br>Recebido ${brl(eRec)} · falta ${brl(tE - eRec)}</div></div>
+        <div class="det">${ent.length} lançamento(s)<br>Recebido ${brl(eRec)} · falta ${brl(tE - eRec)}${lancsSusp.length ? `<br><span class="tag-susp">+ ${brl(lancsSusp.reduce((t, l) => t + Number(l.valor), 0))} suspensos</span>` : ''}</div></div>
       <div class="mes-card sai"><div class="label">Despesas do mês</div><div class="valor">${brl(tS)}</div>
         <div class="det">${sai.length} lançamento(s)<br>Pago ${brl(sPag)} · falta ${brl(tS - sPag)}</div></div>
       <div class="mes-card"><div class="label">Resultado do mês</div><div class="valor" style="color:${tE - tS < 0 ? '#c42b2b' : 'var(--texto)'}">${brl(tE - tS)}</div>
@@ -3150,6 +3209,7 @@ function renderMes() {
           ${catOrd.map(([c, v]) => `<div class="mes-cat-l"><span>${esc(c)}</span><span class="barra"><i style="width:${Math.max(4, v / maxCat * 100)}%"></i></span><span class="v">${brl(v)}</span></div>`).join('')}</div>` : ''}
         <div style="padding:10px 16px"><button class="btn btn-sm btn-outline" onclick="abrirLancamento(null,'pagar')">+ Despesa</button></div></div>
     </div>
+    <div style="margin-top:22px">${blocoSuspensos()}</div>
     <div class="form-section-title" style="margin-top:26px">Resumo de ${ano}</div>
     <div class="tabela-wrap"><table class="ano-tab">
       <thead><tr><th>Mês</th><th>A receber</th><th>Despesas</th><th>Resultado</th></tr></thead>
@@ -3192,6 +3252,7 @@ function renderContas(tipo) {
         ${[['todos', 'Qualquer data'], ['mes', 'Este mês'], ['prox', 'Próximo mês'], ['30', 'Próximos 30 dias']].map(([v, t]) => `<option value="${v}" ${filtroContas.periodo === v ? 'selected' : ''}>${t}</option>`).join('')}
       </select>
     </div>
+    ${rec ? blocoSuspensos() : ''}
     <div class="tabela-wrap"><table>
       <thead><tr><th>Vencimento</th><th>Descrição</th><th>Parcela</th><th>${rec ? 'Cliente' : 'Fornecedor'}</th><th>Categoria</th><th>Valor da parcela</th><th>Situação</th><th></th></tr></thead>
       <tbody id="tbody-contas"></tbody>
@@ -3223,7 +3284,7 @@ function filtrarContas(tipo) {
       <td>${badgeLanc(l)}${l.pago && l.data_pagamento ? `<div class="td-area">${fmtData(l.data_pagamento)}</div>` : ''}</td>
       <td><div class="acoes-td">
         ${l.pago ? `<button class="btn btn-sm btn-outline" onclick="marcarLancamento('${l.id}', false)">Desfazer</button>`
-                 : `<button class="btn btn-sm btn-verde" onclick="marcarLancamento('${l.id}', true)">${tipo === 'receber' ? 'Recebido' : 'Pago'}</button>`}
+                 : `<button class="btn btn-sm btn-verde" onclick="marcarLancamento('${l.id}', true)">${tipo === 'receber' ? 'Recebido' : 'Pago'}</button>${tipo === 'receber' ? `<button class="btn btn-sm btn-susp" title="Recebe só na finalização" onclick="suspenderLancamento('${l.id}')">Suspender</button>` : ''}`}
         <button class="btn btn-sm btn-outline" onclick="abrirLancamento('${l.id}')">Editar</button>
       </div></td>
     </tr>`).join('') + `<tr style="background:var(--cinza-bg)"><td colspan="5" style="text-align:right;font-weight:600">Total da lista</td><td colspan="3"><b>${brl(total)}</b></td></tr>`
@@ -3313,7 +3374,7 @@ function renderContratos() {
 
 // ── Lançamento (criar / editar)
 function abrirLancamento(id, tipoNovo, vencNovo) {
-  const l = id ? lancs.find(x => x.id === id) : { tipo: tipoNovo || 'receber', vencimento: vencNovo || hojeISO() };
+  const l = id ? lancsTodos.find(x => x.id === id) : { tipo: tipoNovo || 'receber', vencimento: vencNovo || hojeISO() };
   if (id && !l) return;
   const rec = l.tipo === 'receber';
   const contratosOpts = '<option value="">— nenhum —</option>' + fin.c.map(c => `<option value="${c.id}" ${l.contrato_id === c.id ? 'selected' : ''}>${esc(c.cliente)}${c.descricao ? ' — ' + esc(c.descricao) : ''}</option>`).join('');
@@ -3354,6 +3415,7 @@ function abrirLancamento(id, tipoNovo, vencNovo) {
           ${id && l.grupo ? `<label class="chk" style="font-size:13px;margin-bottom:10px"><input type="checkbox" id="lc-aplicar"> Aplicar valor, forma e dia de vencimento às próximas parcelas em aberto</label>` : ''}
           <div class="form-group" id="lc-contrato-box" style="${rec ? '' : 'display:none'}"><label>Contrato vinculado (ao marcar como recebido, entra no contrato)</label><select id="lc-contrato">${contratosOpts}</select></div>
           <div class="form-group"><label>Observações</label><textarea id="lc-obs" rows="2" style="resize:vertical">${esc(l.observacoes)}</textarea></div>
+          <label class="chk" id="lc-susp-box" style="font-size:13px;margin-bottom:10px;${rec ? '' : 'display:none'}"><input type="checkbox" id="lc-susp" ${l.suspenso ? 'checked' : ''}> <span><b>Suspenso</b> — recebe só na finalização do processo (fica fora dos totais e previsões até ser ativado)</span></label>
           <div class="form-row">
             <label class="chk" style="font-size:13px"><input type="checkbox" id="lc-pago" ${l.pago ? 'checked' : ''}> <span id="lc-pago-label">${rec ? 'Já recebido' : 'Já pago'}</span></label>
             <div class="form-group" style="margin:0"><label>Data do ${rec ? 'recebimento' : 'pagamento'}</label><input type="date" id="lc-dpag" value="${esc(l.data_pagamento)}"></div>
@@ -3386,7 +3448,7 @@ function resumoParcelas() {
 // Resumo do parcelamento (conta existente)
 function resumoGrupo(l) {
   if (!l.grupo) return '';
-  const g = lancs.filter(x => x.grupo === l.grupo);
+  const g = lancsTodos.filter(x => x.grupo === l.grupo);
   const total = g.reduce((s, x) => s + Number(x.valor), 0);
   const quit = g.filter(x => x.pago);
   const aberto = total - quit.reduce((s, x) => s + Number(x.valor), 0);
@@ -3397,6 +3459,7 @@ function trocarTipoLanc() {
   document.getElementById('lc-cats').innerHTML = CATEGORIAS[rec ? 'receber' : 'pagar'].map(c => `<option>${c}</option>`).join('');
   document.getElementById('lc-contra-label').textContent = rec ? 'Cliente' : 'Fornecedor / a quem pagar';
   document.getElementById('lc-pago-label').textContent = rec ? 'Já recebido' : 'Já pago';
+  const sb = document.getElementById('lc-susp-box'); if (sb) sb.style.display = rec ? '' : 'none';
   document.getElementById('lc-contrato-box').style.display = rec ? '' : 'none';
 }
 
@@ -3426,6 +3489,7 @@ async function salvarLancamento(id) {
     valor: num(v('lc-valor')), vencimento: v('lc-venc'), forma: v('lc-forma') || null,
     observacoes: v('lc-obs') || null, contrato_id: tipo === 'receber' ? (v('lc-contrato') || null) : null,
     pago, data_pagamento: pago ? (v('lc-dpag') || hojeISO()) : null,
+    suspenso: tipo === 'receber' && !pago && !!(document.getElementById('lc-susp') || {}).checked,
   };
   if (!base.descricao || !base.valor || !base.vencimento) { toast('Preencha descrição, valor da parcela e vencimento.', 'erro'); return; }
   const cli = base.contraparte ? clientes.find(c => c.nome.toLowerCase() === base.contraparte.toLowerCase()) : null;
@@ -3435,10 +3499,10 @@ async function salvarLancamento(id) {
       const r = await api('PATCH', 'lancamentos', base, `?id=eq.${id}`);
       await sincronizarRecebimento(r[0]);
       const ap = document.getElementById('lc-aplicar');
-      const atual = lancs.find(x => x.id === id);
+      const atual = lancsTodos.find(x => x.id === id);
       if (ap && ap.checked && atual && atual.grupo) {
         const dia = Number(base.vencimento.slice(8, 10));
-        const prox = lancs.filter(x => x.grupo === atual.grupo && x.id !== id && !x.pago && x.vencimento > atual.vencimento);
+        const prox = lancsTodos.filter(x => x.grupo === atual.grupo && x.id !== id && !x.pago && x.vencimento > atual.vencimento);
         for (const x of prox) {
           const [a, m] = x.vencimento.split('-').map(Number);
           const ult = new Date(a, m, 0).getDate();
@@ -3455,7 +3519,7 @@ async function salvarLancamento(id) {
         vencimento: addMeses(base.vencimento, i), grupo, parcela: n > 1 ? `${i + 1}/${n}` : null,
         pago: i === 0 ? base.pago : false, data_pagamento: i === 0 ? base.data_pagamento : null,
       }));
-      if (ent) linhas.unshift(Object.assign({}, base, { valor: ent, vencimento: dEnt, grupo, parcela: 'Entrada', pago: true, data_pagamento: dEnt }));
+      if (ent) linhas.unshift(Object.assign({}, base, { valor: ent, vencimento: dEnt, grupo, parcela: 'Entrada', pago: true, data_pagamento: dEnt, suspenso: false }));
       if (ent && n === 1) linhas[1].parcela = 'Saldo';
       const r = await api('POST', 'lancamentos', linhas);
       for (const l of r) await sincronizarRecebimento(l);
@@ -3476,7 +3540,7 @@ async function marcarLancamento(id, pago) {
 }
 
 async function excluirLancamento(id, proximas) {
-  const l = lancs.find(x => x.id === id);
+  const l = lancsTodos.find(x => x.id === id);
   const msg = proximas ? 'Excluir esta conta e as próximas parcelas em aberto?' : 'Excluir esta conta?';
   if (!confirm(msg)) return;
   try {
