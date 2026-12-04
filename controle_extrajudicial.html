@@ -3090,48 +3090,94 @@ async function renderAdmin() {
 }
 function trocarAbaAdmin(a) { abaAdmin = a; renderAdmin(); }
 // ── Lançamentos suspensos (recebem na finalização do processo)
+// Um parcelamento suspenso fica inteiro fora dos totais; ao ativar, as parcelas são
+// reagendadas mês a mês a partir da data escolhida.
+function gruposSuspensos() {
+  const g = {};
+  lancsSusp.forEach(l => { const k = l.grupo || l.id; (g[k] = g[k] || []).push(l); });
+  return Object.values(g).map(arr => arr.sort((a, b) => a.vencimento.localeCompare(b.vencimento)));
+}
 function blocoSuspensos() {
   if (!lancsSusp.length) return '';
   const tot = lancsSusp.reduce((t, l) => t + Number(l.valor), 0);
-  return `<details class="susp-box"><summary><span>Suspensos — recebem na finalização do processo (${lancsSusp.length})</span><span class="tot">${brl(tot)} ▾</span></summary>
-    <div class="dica">Não entram nos totais, no saldo previsto nem no calendário. Quando o valor for de fato receber, clique em "Ativar".</div>
-    ${lancsSusp.map(l => `<div class="mes-item">
-      <span class="dia" style="font-size:11px">—</span>
-      <span class="ds" onclick="abrirLancamento('${l.id}')"><b>${esc(l.descricao)}</b><small>${esc(l.contraparte || '')}${l.parcela ? ' · ' + esc(l.parcela.replace('/', ' de ')) : ''}</small></span>
-      <span class="vl">${brl(l.valor)}</span>
-      <button class="btn btn-sm btn-outline" onclick="abrirAtivar('${l.id}')">Ativar</button>
-    </div>`).join('')}</details>`;
+  const grupos = gruposSuspensos();
+  return `<details class="susp-box"><summary><span>Suspensos — recebem após a finalização do processo (${grupos.length})</span><span class="tot">${brl(tot)} ▾</span></summary>
+    <div class="dica">Não entram em nenhum mês, nem no saldo previsto ou no calendário. Quando o procedimento for finalizado, clique em "Ativar" e escolha o mês da primeira parcela; as demais seguem mês a mês.</div>
+    ${grupos.map(arr => {
+      const l = arr[0], n = arr.length, soma = arr.reduce((t, x) => t + Number(x.valor), 0);
+      const iguais = arr.every(x => Math.abs(Number(x.valor) - Number(l.valor)) < 0.05);
+      return `<div class="mes-item">
+        <span class="dia" style="font-size:11px">${n > 1 ? n + 'x' : '—'}</span>
+        <span class="ds" onclick="abrirLancamento('${l.id}')"><b>${esc(l.descricao)}</b><small>${esc(l.contraparte || '')}${n > 1 ? ` · ${iguais ? n + ' parcelas de ' + brl(l.valor) : n + ' parcelas'}` : ''}</small></span>
+        <span class="vl">${brl(soma)}</span>
+        <button class="btn btn-sm btn-outline" onclick="abrirAtivar('${l.id}')">Ativar</button>
+      </div>`;
+    }).join('')}</details>`;
 }
 async function suspenderLancamento(id) {
-  try {
-    await api('PATCH', 'lancamentos', { suspenso: true }, `?id=eq.${id}`);
-    toast('Suspenso: fica fora dos totais até ser ativado.', 'ok');
-    await recarregarAdmin();
-  } catch (e) { toast('Erro ao suspender. Confira se o banco já foi atualizado.', 'erro'); }
-}
-function abrirAtivar(id) {
   const l = lancsTodos.find(x => x.id === id);
   if (!l) return;
+  try {
+    let n = 1;
+    if (l.grupo) {
+      const ids = lancsTodos.filter(x => x.grupo === l.grupo && !x.pago && x.vencimento >= l.vencimento).map(x => x.id);
+      n = ids.length;
+      await api('PATCH', 'lancamentos', { suspenso: true }, `?id=in.(${ids.join(',')})`);
+    } else await api('PATCH', 'lancamentos', { suspenso: true }, `?id=eq.${id}`);
+    toast(n > 1 ? `${n} parcelas suspensas: saem de todos os meses até a ativação.` : 'Suspenso: fica fora dos totais até ser ativado.', 'ok');
+    await recarregarAdmin();
+  } catch (e) { toast('Erro ao suspender.', 'erro'); }
+}
+function parcelasParaAtivar(id) {
+  const l = lancsTodos.find(x => x.id === id);
+  if (!l) return null;
+  const arr = l.grupo ? lancsSusp.filter(x => x.grupo === l.grupo).sort((a, b) => a.vencimento.localeCompare(b.vencimento)) : [l];
+  const outras = l.grupo ? lancsTodos.filter(x => x.grupo === l.grupo && !x.suspenso && x.parcela !== 'Entrada').length : 0;
+  return { l, arr, outras };
+}
+function previaAtivar(id) {
+  const p = parcelasParaAtivar(id);
+  const d = document.getElementById('at-data').value;
+  const box = document.getElementById('at-previa');
+  if (!p || !box || !d) return;
+  const N = p.outras + p.arr.length;
+  box.innerHTML = p.arr.map((x, i) => `<div class="mes-cat-l" style="grid-template-columns:70px 1fr 110px"><span>${p.arr.length > 1 ? (p.outras + i + 1) + '/' + N : 'Única'}</span><span>${fmtData(addMeses(d, i))}</span><span class="v">${brl(x.valor)}</span></div>`).join('');
+}
+function abrirAtivar(id) {
+  const p = parcelasParaAtivar(id);
+  if (!p) return;
+  const { l, arr } = p, n = arr.length;
+  const soma = arr.reduce((t, x) => t + Number(x.valor), 0);
   fecharModal();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
-      <div class="modal" style="max-width:480px">
-        <div class="modal-header"><div><h2>Ativar valor suspenso</h2><div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(l.descricao)} · ${brl(l.valor)}</div></div>
+      <div class="modal" style="max-width:520px">
+        <div class="modal-header"><div><h2>${n > 1 ? 'Ativar parcelamento' : 'Ativar valor suspenso'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(l.descricao)} · ${n > 1 ? n + ' parcelas · ' : ''}${brl(soma)}</div></div>
           <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
         <div class="modal-body">
-          <div class="form-group"><label>Quando vai entrar?</label><input type="date" id="at-data" value="${hojeISO()}"></div>
-          <label class="chk" style="font-size:13px;margin-bottom:14px"><input type="checkbox" id="at-pago" checked> Já recebi esse valor</label>
+          <div class="form-group"><label>${n > 1 ? 'Vencimento da 1ª parcela' : 'Quando vai entrar?'}</label><input type="date" id="at-data" value="${hojeISO()}" oninput="previaAtivar('${id}')"></div>
+          <label class="chk" style="font-size:13px;margin-bottom:12px"><input type="checkbox" id="at-pago" ${n > 1 ? '' : 'checked'}> ${n > 1 ? 'A 1ª parcela já foi recebida' : 'Já recebi esse valor'}</label>
+          ${n > 1 ? `<div style="font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#7a879b;margin-bottom:4px">Novo calendário das parcelas</div><div id="at-previa" style="margin-bottom:14px"></div>` : ''}
           <div style="text-align:right"><button class="btn btn-sm btn-ouro" onclick="confirmarAtivar('${id}')">Ativar</button></div>
         </div></div></div>`);
+  if (n > 1) previaAtivar(id);
 }
 async function confirmarAtivar(id) {
+  const p = parcelasParaAtivar(id);
   const data = document.getElementById('at-data').value || hojeISO();
-  const pago = document.getElementById('at-pago').checked;
+  const pagoPrimeira = document.getElementById('at-pago').checked;
+  const N = p.outras + p.arr.length;
   try {
-    const r = await api('PATCH', 'lancamentos', { suspenso: false, vencimento: data, pago, data_pagamento: pago ? data : null }, `?id=eq.${id}`);
-    if (r && r[0]) await sincronizarRecebimento(r[0]);
+    for (let i = 0; i < p.arr.length; i++) {
+      const x = p.arr[i], venc = addMeses(data, i), pago = i === 0 && pagoPrimeira;
+      const corpo = { suspenso: false, vencimento: venc, pago, data_pagamento: pago ? venc : null };
+      if (p.arr.length > 1) corpo.parcela = `${p.outras + i + 1}/${N}`;
+      const r = await api('PATCH', 'lancamentos', corpo, `?id=eq.${x.id}`);
+      if (pago && r && r[0]) await sincronizarRecebimento(r[0]);
+    }
     fecharModal();
-    toast(pago ? 'Valor recebido e somado ao saldo.' : 'Valor ativado no mês escolhido.', 'ok');
+    toast(p.arr.length > 1 ? `Parcelamento ativado: ${p.arr.length} parcelas a partir de ${fmtData(data)}.` : (pagoPrimeira ? 'Valor recebido e somado ao saldo.' : 'Valor ativado no mês escolhido.'), 'ok');
     await recarregarAdmin();
   } catch (e) { toast('Erro ao ativar.', 'erro'); }
 }
@@ -3498,6 +3544,7 @@ async function salvarLancamento(id) {
     if (id) {
       const r = await api('PATCH', 'lancamentos', base, `?id=eq.${id}`);
       await sincronizarRecebimento(r[0]);
+      if (base.suspenso && r[0] && r[0].grupo) await api('PATCH', 'lancamentos', { suspenso: true }, `?grupo=eq.${r[0].grupo}&pago=eq.false&vencimento=gte.${base.vencimento}`);
       const ap = document.getElementById('lc-aplicar');
       const atual = lancsTodos.find(x => x.id === id);
       if (ap && ap.checked && atual && atual.grupo) {
