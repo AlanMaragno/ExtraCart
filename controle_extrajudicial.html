@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 2026-12-05 -->
+<!-- versão 2026-12-05b -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
@@ -3790,6 +3790,7 @@ async function renderJudiciais() {
       <button class="btn btn-ouro" onclick="abrirJudicial(null)">+ Novo processo judicial</button>
     </div>
     <div class="abas-jud">${abas}</div>
+    <div class="dica-mescla">Processo cadastrado em duplicidade? Arraste uma linha e solte sobre a outra para juntar os dois.</div>
     <div class="filtros"><input type="text" id="fj-busca" placeholder="Buscar cliente, número, classe, vara..." oninput="filtrarJudiciais()"></div>
     <div class="tabela-wrap"><table>
       <thead><tr><th>Cliente</th><th>Classe / assunto</th><th>Número (CNJ)</th><th>Vara / tribunal</th><th>Fase</th><th>Prazo</th><th></th></tr></thead>
@@ -3803,10 +3804,11 @@ function filtrarJudiciais() {
   let lista = abaJud === 'Todos' ? judiciais : judiciais.filter(j => j.situacao === abaJud);
   if (tribJud) lista = lista.filter(j => tribunalDe(j).sigla === tribJud);
   if (q) lista = lista.filter(j => [j.cliente, j.numero_cnj, j.classe, j.vara, j.tribunal, j.parte_contraria].join(' ').toLowerCase().includes(q));
-  document.getElementById('tbody-jud').innerHTML = lista.length ? lista.map(j => `<tr>
+  const cnjs = {}; judiciais.forEach(x => { if (x.numero_cnj) cnjs[x.numero_cnj] = (cnjs[x.numero_cnj] || 0) + 1; });
+  document.getElementById('tbody-jud').innerHTML = lista.length ? lista.map(j => `<tr ${atribArrastar('processos_judiciais', j.id)}>
     <td class="td-cliente"><span class="link-processo" onclick="abrirJudicial('${j.id}')">${esc(j.cliente)}</span>${j.parte_contraria ? `<div class="td-area">x ${esc(j.parte_contraria)}</div>` : ''}</td>
     <td style="font-size:12px">${esc(j.classe) || '—'}</td>
-    <td style="font-size:12px;font-family:monospace">${j.numero_cnj ? esc(cnjFormatar(j.numero_cnj)) : '<span class="tag">sem número</span>'}</td>
+    <td style="font-size:12px;font-family:monospace">${j.numero_cnj ? esc(cnjFormatar(j.numero_cnj)) : '<span class="tag">sem número</span>'}${j.numero_cnj && cnjs[j.numero_cnj] > 1 ? '<div><span class="tag-susp" title="Outro cadastro tem o mesmo número">duplicado?</span></div>' : ''}</td>
     <td style="font-size:12px;color:var(--texto-sec)">${esc([j.vara, j.tribunal].filter(Boolean).join(' · ')) || '—'}</td>
     <td style="font-size:12px">${esc(j.fase) || '—'}</td>
     <td style="font-size:12px">${j.situacao === 'Finalizado' ? '<span class="tag ok">Finalizado</span>' : celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao })}</td>
@@ -4313,6 +4315,15 @@ const MESCLA = {
     etapas: true,
     depois: async () => { await carregarProcessos(); carregarPrazos().catch(() => {}); renderView(); },
   },
+  processos_judiciais: {
+    nome: 'processo judicial', lista: () => judiciais,
+    titulo: j => `${j.cliente} — ${j.classe || cnjFormatar(j.numero_cnj) || 'processo judicial'}`,
+    campos: [['cliente', 'Cliente'], ['numero_cnj', 'Número CNJ', v => cnjFormatar(v)], ['classe', 'Classe / assunto'], ['vara', 'Vara / órgão'], ['tribunal', 'Tribunal'],
+      ['polo', 'Cliente é'], ['parte_contraria', 'Parte contrária'], ['fase', 'Fase'], ['situacao', 'Situação'], ['prazo', 'Próximo prazo', fmtData], ['prazo_descricao', 'O que vence'],
+      ['responsavel', 'Responsável'], ['link', 'Link do processo'], ['pasta_onedrive', 'Pasta OneDrive'], ['observacoes', 'Observações']],
+    filhos: [['andamentos', 'judicial_id'], ['orientacoes', 'judicial_id'], ['tarefas', 'judicial_id']],
+    depois: async () => { await carregarJudiciais(); renderView(); },
+  },
   prazos: {
     nome: 'registro', lista: () => prazos,
     titulo: z => `${z.cliente} — ${z.servico || z.area}`,
@@ -4421,7 +4432,7 @@ async function confirmarMesclar(tab, idA, idB) {
         for (const e of ea) await api('PATCH', 'etapas', { processo_id: idB, numero: max + (Number(e.numero) || 0) }, `?id=eq.${e.id}`);
       }
     }
-    const ref = tab === 'processos' ? { processo_id: idB } : { prazo_id: idB, processo_id: B.processo_id || body.processo_id || null };
+    const ref = tab === 'processos' ? { processo_id: idB } : tab === 'processos_judiciais' ? { judicial_id: idB } : { prazo_id: idB, processo_id: B.processo_id || body.processo_id || null };
     await api('POST', 'andamentos', Object.assign(ref, { origem: 'manual', titulo: 'Registros duplicados juntados',
       texto: `Incorporado o registro "${cfg.titulo(A)}"${A.numero_protocolo ? ' (protocolo ' + A.numero_protocolo + ')' : ''}. Campos atualizados: ${Object.keys(body).filter(k => k !== 'updated_at' && k !== 'cliente_id').join(', ') || 'nenhum'}.`,
       data: new Date().toISOString(), autor: usuarioLogado.nome, conferido: true }));
