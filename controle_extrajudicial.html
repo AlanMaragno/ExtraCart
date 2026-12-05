@@ -636,6 +636,47 @@
   .btn-susp { background: #fff; border: 1px solid #f3d38b; color: #8a5a00; }
   .btn-susp:hover { background: #fffbeb; }
   .tag-susp { background: #fff3cd; color: #8a5a00; border-radius: 20px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+
+  /* procurar pasta */
+  #pasta-pop { position: fixed; z-index: 3000; width: 460px; max-height: 420px; background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: 0 12px 32px rgba(16,24,40,.18); display: flex; flex-direction: column; overflow: hidden; }
+  #pasta-pop .pp-busca { padding: 10px; border-bottom: 1px solid var(--cinza-bd); }
+  #pasta-pop .pp-busca input { width: 100%; padding: 8px 10px; border: 1px solid #d5dce6; border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13px; }
+  #pasta-pop .pp-lista { overflow-y: auto; flex: 1; }
+  #pasta-pop .pp-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #f0f2f6; display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 13px; }
+  #pasta-pop .pp-item:hover, #pasta-pop .pp-item.sel { background: #eef4ff; }
+  #pasta-pop .pp-item b { font-weight: 600; }
+  #pasta-pop .pp-item small { color: var(--texto-sec); font-size: 11px; white-space: nowrap; }
+  #pasta-pop .pp-item.cli { background: #f3faf5; }
+  #pasta-pop .pp-rodape { padding: 8px 12px; border-top: 1px solid var(--cinza-bd); background: #fafbfd; font-size: 12px; color: var(--texto-sec); display: flex; gap: 12px; flex-wrap: wrap; }
+  #pasta-pop .pp-rodape a { color: var(--azul-med); text-decoration: none; font-weight: 600; }
+  .pasta-ok { font-size: 11.5px; color: #15803d; margin-top: 4px; }
+  /* processos judiciais */
+  .jud-topo { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 22px; align-items: stretch; }
+  .jud-topo .resumo-grid { grid-template-columns: 1fr 1fr; margin: 0; }
+  .trib-painel { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); padding: 14px 16px; }
+  .trib-painel h4 { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #7a879b; display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .trib-l { display: grid; grid-template-columns: 1fr 34px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .trib-l:hover { background: #f5f8fc; }
+  .trib-l.on { background: #eef4ff; box-shadow: inset 3px 0 0 var(--azul-med); }
+  .trib-l .nm b { font-weight: 600; }
+  .trib-l .nm small { display: block; color: var(--texto-sec); font-size: 11px; }
+  .trib-l .barra { height: 5px; background: #e8edf3; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .trib-l .barra i { display: block; height: 100%; background: var(--azul-med); border-radius: 3px; }
+  .trib-l .n { text-align: right; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .abas-jud { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .aba-jud { display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 12px; border-radius: 10px; border: 1.5px solid transparent; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; background: #fff; box-shadow: var(--sombra); }
+  .aba-jud .n { min-width: 30px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; padding: 0 7px; }
+  .aba-jud.verde { color: #15803d; } .aba-jud.verde .n { background: #16a34a; }
+  .aba-jud.amarelo { color: #a15c07; } .aba-jud.amarelo .n { background: #d97706; }
+  .aba-jud.cinza { color: #4b5563; } .aba-jud.cinza .n { background: #6b7280; }
+  .aba-jud.azul { color: var(--noite); } .aba-jud.azul .n { background: var(--noite); }
+  .aba-jud.verde.ativa { background: #f0fdf4; border-color: #16a34a; }
+  .aba-jud.amarelo.ativa { background: #fffbeb; border-color: #d97706; }
+  .aba-jud.cinza.ativa { background: #f3f4f6; border-color: #6b7280; }
+  .aba-jud.azul.ativa { background: #eef2f8; border-color: var(--noite); }
+  .filtro-trib { display: inline-flex; align-items: center; gap: 6px; background: #eef4ff; color: var(--azul-med); border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 600; margin-left: 8px; }
+  .filtro-trib button { border: none; background: none; color: inherit; cursor: pointer; font-size: 13px; }
+  @media (max-width: 1100px) { .jud-topo { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -1549,7 +1590,7 @@ function abrirModalNovo() {
           </div>
           <div class="form-row">
             <div class="form-group"><label>Matrícula(s)</label><input type="text" id="np-matricula" placeholder="Ex.: 41.111"></div>
-            <div class="form-group"><label>Pasta no OneDrive (link)</label><input type="url" id="np-pasta" placeholder="Cole o link da pasta"></div>
+            <div class="form-group"><label>Pasta no OneDrive (link)</label><div style="display:flex;gap:6px"><input type="url" id="np-pasta" placeholder="Clique em Procurar ou cole o link">${botaoPasta('np-pasta', 'np-cliente')}</div></div>
           </div>
           <div class="form-group">
             <label>Observações</label>
@@ -1725,7 +1766,7 @@ async function abrirProcesso(id) {
           <div class="form-row">
             <div class="form-group"><label>Matrícula(s)</label><input type="text" id="ep-matricula" value="${esc(proc.matricula)}"></div>
             <div class="form-group"><label>Pasta no OneDrive (link)</label>
-              <div style="display:flex;gap:6px"><input type="url" id="ep-pasta" value="${esc(proc.pasta_onedrive)}" placeholder="Cole o link da pasta">
+              <div style="display:flex;gap:6px"><input type="url" id="ep-pasta" value="${esc(proc.pasta_onedrive)}" placeholder="Clique em Procurar ou cole o link">${botaoPasta('ep-pasta', null, proc.cliente)}
               ${proc.pasta_onedrive ? `<a class="btn btn-sm btn-outline" href="${esc(proc.pasta_onedrive)}" target="_blank" rel="noopener">Abrir</a>` : ''}</div>
             </div>
           </div>
@@ -2727,7 +2768,7 @@ async function abrirCliente(id) {
             <div class="form-group"><label>E-mail</label><input type="text" id="cl-email" value="${esc(c.email)}"></div>
           </div>
           <div class="form-group"><label>Endereço</label><input type="text" id="cl-end" value="${esc(c.endereco)}"></div>
-          <div class="form-group"><label>Pasta no OneDrive</label><div style="display:flex;gap:6px"><input type="text" id="cl-pasta" value="${esc(c.pasta_onedrive)}">${c.pasta_onedrive ? `<a class="btn btn-sm btn-outline" href="${esc(c.pasta_onedrive)}" target="_blank" rel="noopener">Abrir pasta</a>` : ''}</div></div>
+          <div class="form-group"><label>Pasta no OneDrive</label><div style="display:flex;gap:6px"><input type="text" id="cl-pasta" value="${esc(c.pasta_onedrive)}" placeholder="Clique em Procurar ou cole o link">${botaoPasta('cl-pasta', 'cl-nome')}${c.pasta_onedrive ? `<a class="btn btn-sm btn-outline" href="${esc(c.pasta_onedrive)}" target="_blank" rel="noopener">Abrir pasta</a>` : ''}</div></div>
           <div class="form-group"><label>Observações</label><textarea id="cl-obs" rows="2" style="resize:vertical">${esc(c.observacoes)}</textarea></div>
           <div style="text-align:right">
             <button class="btn btn-sm btn-ouro" onclick="salvarCliente(${id ? `'${id}'` : 'null'})">Salvar cliente</button>
@@ -3608,6 +3649,7 @@ async function excluirLancamento(id, proximas) {
 // ══════════════════════════════════════════════════════════════════
 let judiciais = [];
 let abaJud = 'Ativo';
+let tribJud = '';
 
 function cnjFormatar(v) {
   const d = String(v || '').replace(/\D/g, '');
@@ -3617,6 +3659,92 @@ function cnjDoTexto(t) {
   const m = String(t || '').match(/\b\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}\b/);
   return m ? cnjFormatar(m[0]) : null;
 }
+
+// ── Tribunal a partir do número CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO)
+const UF_TR = { '01': 'AC', '02': 'AL', '03': 'AP', '04': 'AM', '05': 'BA', '06': 'CE', '07': 'DF', '08': 'ES', '09': 'GO', '10': 'MA', '11': 'MT', '12': 'MS', '13': 'MG', '14': 'PA', '15': 'PB', '16': 'PR', '17': 'PE', '18': 'PI', '19': 'RJ', '20': 'RN', '21': 'RS', '22': 'RO', '23': 'RR', '24': 'SC', '25': 'SE', '26': 'SP', '27': 'TO' };
+const NOME_UF = { SC: 'de Santa Catarina', RS: 'do Rio Grande do Sul', PR: 'do Paraná', GO: 'de Goiás', SP: 'de São Paulo', RJ: 'do Rio de Janeiro', MG: 'de Minas Gerais', DF: 'do Distrito Federal', BA: 'da Bahia', MS: 'de Mato Grosso do Sul', MT: 'de Mato Grosso', ES: 'do Espírito Santo' };
+const SJ_TRF4 = { '70': 'PR', '71': 'RS', '72': 'SC', '50': 'PR' };
+function tribunalDe(j) {
+  const d = String(j.numero_cnj || '').replace(/\D/g, '');
+  if (d.length === 20) {
+    const ramo = d[13], tr = d.slice(14, 16), orig = d.slice(16, 20);
+    if (ramo === '8') { const uf = UF_TR[tr] || tr; return { sigla: 'TJ' + uf, nome: 'Tribunal de Justiça' + (NOME_UF[uf] ? ' ' + NOME_UF[uf] : '') }; }
+    if (ramo === '4') {
+      if (orig === '0000') return { sigla: 'TRF' + Number(tr), nome: 'Tribunal Regional Federal da ' + Number(tr) + 'ª Região' };
+      const uf = tr === '04' ? (SJ_TRF4[orig.slice(0, 2)] || '') : '';
+      return uf ? { sigla: 'JF' + uf, nome: 'Justiça Federal' + (NOME_UF[uf] ? ' ' + NOME_UF[uf] : '') } : { sigla: 'JF/TRF' + Number(tr), nome: 'Justiça Federal — ' + Number(tr) + 'ª Região' };
+    }
+    if (ramo === '5') return { sigla: 'TRT' + Number(tr), nome: 'Justiça do Trabalho' };
+    if (ramo === '3') return { sigla: 'STJ', nome: 'Superior Tribunal de Justiça' };
+    if (ramo === '1') return { sigla: 'STF', nome: 'Supremo Tribunal Federal' };
+  }
+  if (j.tribunal) return { sigla: String(j.tribunal).trim().toUpperCase(), nome: 'informado no cadastro' };
+  return { sigla: 'Sem CNJ', nome: 'sem número do processo' };
+}
+
+// ── Procurar pasta do OneDrive para vincular
+let pastasOD = null, pastaAlvo = null;
+async function carregarPastas() { if (!pastasOD) pastasOD = await api('GET', 'pastas_onedrive', null, '?select=grupo,nome,url&order=nome.asc'); return pastasOD; }
+const normTxt = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function notaPasta(nome, q) {
+  const n = normTxt(nome), t = normTxt(q).split(/[^a-z0-9]+/).filter(x => x.length > 2 && !['ltda', 'dos', 'das', 'para'].includes(x));
+  if (!t.length) return 0;
+  let s = 0; t.forEach(x => { if (n.includes(x)) s += x.length; });
+  return s;
+}
+function botaoPasta(inputId, nomeId, nomeFixo) {
+  return `<button type="button" class="btn btn-sm btn-outline" data-nome="${esc(nomeFixo || '')}" onclick="abrirProcurarPasta(this, '${inputId}', ${nomeId ? `'${nomeId}'` : 'null'}, this.dataset.nome)">Procurar</button>`;
+}
+async function abrirProcurarPasta(btn, inputId, nomeId, nomeFixo) {
+  fecharProcurarPasta();
+  const nome = nomeFixo || (nomeId && document.getElementById(nomeId) ? document.getElementById(nomeId).value : '') || '';
+  pastaAlvo = inputId;
+  const r = btn.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.id = 'pasta-pop';
+  const left = Math.max(10, Math.min(r.right - 460, window.innerWidth - 470));
+  const abaixo = r.bottom + 430 < window.innerHeight;
+  pop.style.left = left + 'px';
+  pop.style[abaixo ? 'top' : 'bottom'] = (abaixo ? r.bottom + 6 : window.innerHeight - r.top + 6) + 'px';
+  pop.innerHTML = `<div class="pp-busca"><input type="text" id="pp-q" placeholder="Digite o nome do cliente ou da pasta" value="${esc(nome)}" oninput="listarPastas()" onkeydown="if(event.key==='Escape')fecharProcurarPasta()"></div>
+    <div class="pp-lista" id="pp-lista"><div class="loading" style="padding:16px"><span class="spinner"></span></div></div>
+    <div class="pp-rodape"><span>Não achou?</span>
+      <a href="https://onedrive.live.com/?id=f9441ee0-8a80-4ae8-af7f-694f50f3e61d&cid=e775eccf7b59ad31" target="_blank" rel="noopener">Abrir Judiciais ↗</a>
+      <a href="https://onedrive.live.com/?id=f0295752-e244-4047-9c50-04ad6d39b084&cid=e775eccf7b59ad31" target="_blank" rel="noopener">Abrir Extrajudicial ↗</a>
+      <span>e cole o link da pasta no campo.</span></div>`;
+  document.body.appendChild(pop);
+  setTimeout(() => document.addEventListener('mousedown', cliqueForaPasta), 0);
+  document.getElementById('pp-q').focus();
+  try { await carregarPastas(); } catch (e) { document.getElementById('pp-lista').innerHTML = '<p class="vazio" style="padding:14px">Não foi possível carregar a lista de pastas.</p>'; return; }
+  listarPastas();
+}
+function cliqueForaPasta(ev) { const p = document.getElementById('pasta-pop'); if (p && !p.contains(ev.target)) fecharProcurarPasta(); }
+function fecharProcurarPasta() { const p = document.getElementById('pasta-pop'); if (p) p.remove(); document.removeEventListener('mousedown', cliqueForaPasta); }
+function listarPastas() {
+  const box = document.getElementById('pp-lista');
+  if (!box || !pastasOD) return;
+  const q = document.getElementById('pp-q').value.trim();
+  let lista = pastasOD.map(p => ({ ...p, s: q ? notaPasta(p.nome, q) : 1 })).filter(p => p.s > 0).sort((a, b) => b.s - a.s || a.nome.localeCompare(b.nome, 'pt-BR'));
+  if (q && !lista.length) lista = [];
+  // pasta já cadastrada no cliente com esse nome
+  const cli = q ? clientes.find(c => c.pasta_onedrive && normTxt(c.nome) === normTxt(q)) : null;
+  const doCliente = cli && !lista.some(p => p.url === cli.pasta_onedrive) ? `<div class="pp-item cli" onclick="escolherPasta('${esc(cli.pasta_onedrive)}')"><b>Pasta do cadastro do cliente</b><small>${esc(cli.nome)}</small></div>` : '';
+  box.innerHTML = doCliente + (lista.slice(0, 60).map(p => `<div class="pp-item" onclick="escolherPasta('${esc(p.url)}')"><b>${esc(p.nome)}</b><small>${esc(p.grupo || '')}</small></div>`).join('')
+    || (doCliente ? '' : '<p class="vazio" style="padding:14px">Nenhuma pasta com esse nome. Use os atalhos abaixo para abrir o OneDrive.</p>'));
+}
+function escolherPasta(url) {
+  const inp = document.getElementById(pastaAlvo);
+  if (inp) {
+    inp.value = url;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const p = pastasOD && pastasOD.find(x => x.url === url);
+    let ok = inp.closest('.form-group').querySelector('.pasta-ok');
+    if (!ok) { ok = document.createElement('div'); ok.className = 'pasta-ok'; inp.closest('.form-group').appendChild(ok); }
+    ok.textContent = '✓ Pasta selecionada' + (p ? ': ' + p.nome : '') + ' — lembre de salvar.';
+  }
+  fecharProcurarPasta();
+}
+
 async function carregarJudiciais() {
   judiciais = await api('GET', 'processos_judiciais', null, '?order=situacao.asc,prazo.asc.nullslast,cliente.asc');
 }
@@ -3635,22 +3763,32 @@ async function renderJudiciais() {
   const semNumero = ativos.filter(j => !j.numero_cnj).length;
   const vencidos = ativos.filter(j => j.prazo && diasAte(j.prazo) < 0).length;
   const semana = ativos.filter(j => j.prazo && diasAte(j.prazo) >= 0 && diasAte(j.prazo) <= 7).length;
-  const abas = [['Ativo', 'Ativos'], ['Suspenso', 'Suspensos'], ['Finalizado', 'Finalizados'], ['Todos', 'Todos']].map(([k, t]) => {
+  const abas = [['Ativo', 'Ativos', 'verde'], ['Suspenso', 'Suspensos', 'amarelo'], ['Finalizado', 'Finalizados', 'cinza'], ['Todos', 'Todos', 'azul']].map(([k, t, cor]) => {
     const n = k === 'Todos' ? judiciais.length : judiciais.filter(j => j.situacao === k).length;
-    return `<button class="aba ${abaJud === k ? 'ativa' : ''}" onclick="abaJud='${k}';renderJudiciais()">${t} <span>${n}</span></button>`;
+    return `<button class="aba-jud ${cor} ${abaJud === k ? 'ativa' : ''}" onclick="abaJud='${k}';renderJudiciais()"><span class="n">${n}</span>${t}</button>`;
   }).join('');
+  const naAba = abaJud === 'Todos' ? judiciais : judiciais.filter(j => j.situacao === abaJud);
+  const porTrib = {};
+  naAba.forEach(j => { const t = tribunalDe(j); (porTrib[t.sigla] = porTrib[t.sigla] || { ...t, n: 0 }).n++; });
+  const tribs = Object.values(porTrib).sort((a, b) => (a.sigla === 'Sem CNJ') - (b.sigla === 'Sem CNJ') || b.n - a.n);
+  const maxT = tribs.length ? tribs[0].n : 1;
+  if (tribJud && !porTrib[tribJud]) tribJud = '';
+  const painelTrib = `<div class="trib-painel"><h4><span>Processos por tribunal</span><span>${abaJud === 'Todos' ? 'todos' : abaJud.toLowerCase() + 's'}</span></h4>
+    ${tribs.map(t => `<div class="trib-l ${tribJud === t.sigla ? 'on' : ''}" onclick="tribJud=tribJud==='${t.sigla}'?'':'${t.sigla}';renderJudiciais()" title="Filtrar por ${esc(t.nome)}">
+      <div class="nm"><b>${esc(t.sigla)}</b><small>${esc(t.nome)}</small><div class="barra"><i style="width:${Math.max(4, t.n / maxT * 100)}%"></i></div></div><div class="n">${t.n}</div></div>`).join('') || '<p class="vazio">Nenhum processo.</p>'}
+  </div>`;
   area.innerHTML = `
-    <div class="resumo-grid">
+    <div class="jud-topo"><div class="resumo-grid">
       <div class="resumo-card"><div class="label">Em andamento</div><div class="valor">${ativos.length}</div></div>
       <div class="resumo-card alerta"><div class="label">Prazos vencidos</div><div class="valor">${vencidos}</div></div>
       <div class="resumo-card aviso"><div class="label">Vencem em 7 dias</div><div class="valor">${semana}</div></div>
       <div class="resumo-card"><div class="label">Sem número CNJ</div><div class="valor">${semNumero}</div><div class="sub">preencha para os e-mails do tribunal chegarem vinculados</div></div>
-    </div>
+    </div>${painelTrib}</div>
     <div class="section-header">
-      <div><div class="section-title">Processos judiciais</div><div class="section-sub">Intimações e andamentos que chegam por e-mail entram aqui pelo número do processo</div></div>
+      <div><div class="section-title">Processos judiciais${tribJud ? `<span class="filtro-trib">${esc(tribJud)} <button onclick="tribJud='';renderJudiciais()" title="Tirar filtro">✕</button></span>` : ''}</div><div class="section-sub">Intimações e andamentos que chegam por e-mail entram aqui pelo número do processo</div></div>
       <button class="btn btn-ouro" onclick="abrirJudicial(null)">+ Novo processo judicial</button>
     </div>
-    <div class="abas">${abas}</div>
+    <div class="abas-jud">${abas}</div>
     <div class="filtros"><input type="text" id="fj-busca" placeholder="Buscar cliente, número, classe, vara..." oninput="filtrarJudiciais()"></div>
     <div class="tabela-wrap"><table>
       <thead><tr><th>Cliente</th><th>Classe / assunto</th><th>Número (CNJ)</th><th>Vara / tribunal</th><th>Fase</th><th>Prazo</th><th></th></tr></thead>
@@ -3662,6 +3800,7 @@ async function renderJudiciais() {
 function filtrarJudiciais() {
   const q = (document.getElementById('fj-busca')?.value || '').toLowerCase();
   let lista = abaJud === 'Todos' ? judiciais : judiciais.filter(j => j.situacao === abaJud);
+  if (tribJud) lista = lista.filter(j => tribunalDe(j).sigla === tribJud);
   if (q) lista = lista.filter(j => [j.cliente, j.numero_cnj, j.classe, j.vara, j.tribunal, j.parte_contraria].join(' ').toLowerCase().includes(q));
   document.getElementById('tbody-jud').innerHTML = lista.length ? lista.map(j => `<tr>
     <td class="td-cliente"><span class="link-processo" onclick="abrirJudicial('${j.id}')">${esc(j.cliente)}</span>${j.parte_contraria ? `<div class="td-area">x ${esc(j.parte_contraria)}</div>` : ''}</td>
@@ -3712,7 +3851,7 @@ function abrirJudicial(id) {
             <div class="form-group"><label>Responsável</label><input type="text" id="jd-resp" value="${esc(j.responsavel)}" list="lista-resp-j"><datalist id="lista-resp-j">${perfis.map(x => `<option>${esc(x.nome)}</option>`).join('')}</datalist></div>
             <div class="form-group"><label>Link do processo (eproc / site)</label><div style="display:flex;gap:6px"><input type="text" id="jd-link" value="${esc(j.link)}">${linkBtn(j.link)}</div></div>
           </div>
-          <div class="form-group"><label>Pasta no OneDrive</label><div style="display:flex;gap:6px"><input type="text" id="jd-pasta" value="${esc(j.pasta_onedrive)}">${linkBtn(j.pasta_onedrive)}</div></div>
+          <div class="form-group"><label>Pasta no OneDrive</label><div style="display:flex;gap:6px"><input type="text" id="jd-pasta" value="${esc(j.pasta_onedrive)}" placeholder="Clique em Procurar ou cole o link">${botaoPasta('jd-pasta', 'jd-cliente')}${linkBtn(j.pasta_onedrive)}</div></div>
           <div class="form-group"><label>Observações</label><textarea id="jd-obs" rows="2" style="resize:vertical">${esc(j.observacoes)}</textarea></div>
           <div style="text-align:right">
             ${id ? `<button class="btn btn-sm btn-danger" onclick="excluirJudicial('${id}')">Excluir</button>` : ''}

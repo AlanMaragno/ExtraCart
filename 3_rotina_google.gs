@@ -18,7 +18,7 @@
  * Depois, execute uma vez a função "instalar" e autorize o acesso.
  */
 
-const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes', 'clientes', 'mensagens', 'lancamentos', 'processos_judiciais', 'tarefas', 'tarefa_comentarios', 'saldo_conta'];
+const TABELAS_BACKUP = ['processos', 'etapas', 'andamentos', 'perfis', 'contratos', 'recebimentos', 'despesas', 'prazos', 'orientacoes', 'clientes', 'mensagens', 'lancamentos', 'processos_judiciais', 'tarefas', 'tarefa_comentarios', 'saldo_conta', 'pastas_onedrive'];
 const PALAVRAS_CARTORIO = [
   'registro de imóveis', 'registro de imoveis', 'registro de imóvel', 'cartório', 'cartorio',
   'ofício', 'oficio', 'serventia', 'tabelionato', 'tabelião', 'tabeliao', 'registrador',
