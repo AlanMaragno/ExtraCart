@@ -370,7 +370,7 @@ function avisarBoletos_() {
 // ─────────────────────────────────────────────────────────────────
 const MS_AUTH_ = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
 const MS_ESCOPO_ = 'Files.ReadWrite offline_access User.Read';
-const PASTA_PROPOSTAS_ = '3 - Alan Maragno Advocacia Imobiliária/4. Proposta de Honorários';
+const PASTA_PROPOSTAS_ = '3 - Alan Maragno Advocacia Imobiliária/1. Operacional/5. Proposta de Honorários';
 const MODELO_PROPOSTA_ = PASTA_PROPOSTAS_ + '/Modelo - Proposta de Honorarios (sistema).docx';
 const MESES_PASTA_ = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
@@ -424,7 +424,7 @@ function testarOneDrive() {
   console.log('OneDrive OK. Modelo encontrado: ' + r.name);
 }
 
-// Pasta do mês: "4. Proposta de Honorários/2026/12. Dezembro de 2026" (usa a que já existir)
+// Pasta do mês: "5. Proposta de Honorários/2026/12. Dezembro de 2026" (usa a que já existir)
 function pastaDoMes_(d) {
   const ano = String(d.getFullYear()), n = d.getMonth() + 1;
   const base = PASTA_PROPOSTAS_ + '/' + ano;
@@ -433,10 +433,16 @@ function pastaDoMes_(d) {
   const existente = filhos.find(f => f.folder && new RegExp('^' + n + '\\.\\s').test(f.name));
   return base + '/' + (existente ? existente.name : n + '. ' + MESES_PASTA_[n - 1] + ' de ' + ano);
 }
+// Numeração seguida no ano: olha a pasta do ano e a pasta do mês
 function proximoNumero_(pasta) {
-  let filhos = [];
-  try { filhos = JSON.parse(graph_('get', '/me/drive/root:/' + caminhoGraph_(pasta) + ':/children?$select=name&$top=500').getContentText()).value; } catch (e) { return 1; }
-  return filhos.reduce((m, f) => { const x = /^(\d+)\s*-/.exec(f.name); return x ? Math.max(m, Number(x[1])) : m; }, 0) + 1;
+  const ano = pasta.split('/').slice(0, -1).join('/');
+  let m = 0;
+  [ano, pasta].forEach(c => {
+    let filhos = [];
+    try { filhos = JSON.parse(graph_('get', '/me/drive/root:/' + caminhoGraph_(c) + ':/children?$select=name&$top=500').getContentText()).value; } catch (e) { filhos = []; }
+    filhos.forEach(f => { const x = /^(\d+)\s*-\s*Proposta/i.exec(f.name); if (x) m = Math.max(m, Number(x[1])); });
+  });
+  return m + 1;
 }
 function nomeArquivo_(s) { return String(s).replace(/[\\/:*?"<>|#%]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120); }
 
