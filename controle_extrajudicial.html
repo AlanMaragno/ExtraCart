@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 18 · 2026-12-07 agenda-boletos-propostas -->
+<!-- versão 19 · 2026-12-07 propostas-no-computador -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
@@ -4786,6 +4786,193 @@ async function excluirBoleto(id) {
   catch (e) { toast('Erro ao excluir.', 'erro'); }
 }
 
+// ── Preenchimento do modelo de proposta
+function extensoReais_(v) {
+  const un = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+  const dz = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const ct = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  const ate999 = n => {
+    if (n === 0) return '';
+    if (n === 100) return 'cem';
+    const c = Math.floor(n / 100), r = n % 100, p = [];
+    if (c) p.push(ct[c]);
+    if (r) p.push(r < 20 ? un[r] : dz[Math.floor(r / 10)] + (r % 10 ? ' e ' + un[r % 10] : ''));
+    return p.join(' e ');
+  };
+  const inteiro = n => {
+    if (n === 0) return 'zero';
+    const grupos = [], nomes = [['', ''], ['mil', 'mil'], ['milhão', 'milhões'], ['bilhão', 'bilhões']];
+    let i = 0;
+    while (n > 0) { grupos.push([n % 1000, i]); n = Math.floor(n / 1000); i++; }
+    const partes = grupos.filter(g => g[0]).reverse().map(([g, k]) => {
+      if (k === 0) return ate999(g);
+      if (k === 1) return (g === 1 ? '' : ate999(g) + ' ') + 'mil';
+      return ate999(g) + ' ' + nomes[k][g === 1 ? 0 : 1];
+    });
+    // "e" antes do último grupo quando ele é < 100 ou centena redonda
+    if (partes.length > 1) {
+      const ult = grupos.find(g => g[0])[0];
+      if (ult && (ult < 100 || ult % 100 === 0)) { const u = partes.pop(); return partes.join(' ') + ' e ' + u; }
+    }
+    return partes.join(' ');
+  };
+  const cent = Math.round(Number(v) * 100), r = Math.floor(cent / 100), c = cent % 100;
+  let txt = '';
+  if (r) {
+    const milhoes = r >= 1000000 && r % 1000000 === 0;
+    txt = inteiro(r) + (milhoes ? ' de reais' : r === 1 ? ' real' : ' reais');
+  }
+  if (c) txt += (txt ? ' e ' : '') + inteiro(c) + (c === 1 ? ' centavo' : ' centavos');
+  return txt || 'zero reais';
+}
+function moedaBR_(v) {
+  return 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function extensoNumero_(n) {
+  const t = extensoReais_(n).replace(/ reais$| real$/, '');
+  return t;
+}
+const MESES_EXT_ = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function dataExtenso_(d) { return d.getDate() + ' de ' + MESES_EXT_[d.getMonth()] + ' de ' + d.getFullYear(); }
+function escXml_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+// Recebe o XML do documento e os dados da proposta; devolve o XML preenchido
+function preencherPropostaXml_(xml, p, hoje) {
+  const letras = 'abcdefghijklmnopqrstuvwxyz';
+  const linhas = s => String(s || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const tratamento = (p.tratamento || 'Prezado(a)') + ' ' + p.cliente;
+  const g = p.genero || 'o';
+  const art = { o: 'ao', a: 'à', os: 'aos', as: 'às' }[g] || 'ao';
+  const art2 = { o: 'do', a: 'da', os: 'dos', as: 'das' }[g] || 'do';
+  const imovel = linhas(p.imovel);
+  const itens = linhas(p.itens).map((t, i) => letras[i] + ') ' + t.replace(/^[a-z]\)\s*/i, ''));
+  // numeração das seções conforme haja ou não identificação do imóvel
+  let n = 1; const H = {};
+  if (imovel.length) H.H_IMOVEL = (n++) + '. IDENTIFICAÇÃO DO IMÓVEL';
+  H.H_OBJETO = (n++) + '. OBJETO DOS SERVIÇOS';
+  H.H_HON = (n++) + '. HONORÁRIOS ADVOCATÍCIOS';
+  H.H_DESP = (n++) + '. DESPESAS E CUSTOS';
+  H.H_VAL = (n++) + '. VALIDADE DA PROPOSTA';
+  const ini = Number(p.honorarios_iniciais || 0), exi = Number(p.honorarios_exito || 0);
+  const temExito = exi > 0;
+  const simples = {
+    TRATAMENTO: tratamento, OBJETO: (p.objeto || '').trim(), AREA: p.area || 'imobiliária',
+    PAGAMENTO: (p.forma_pagamento || 'a definir entre as partes no momento da formalização contratual.').trim(),
+    ART: art, ART2: art2, DATA: dataExtenso_(hoje),
+    VALIDADE: (p.validade_dias || 10) + ' (' + extensoNumero_(p.validade_dias || 10) + ')',
+    HA_PRE: temExito ? 'a) Honorários iniciais: ' : 'Honorários: ',
+    HA_VAL: moedaBR_(ini) + ' (' + extensoReais_(ini) + ')',
+    HA_POS: temExito ? ', devidos independentemente do resultado do procedimento;' : '.',
+    HB_PRE: 'b) Honorários de êxito: ',
+    HB_VAL: temExito ? moedaBR_(exi) + ' (' + extensoReais_(exi) + ')' : '',
+    HB_POS: temExito ? ', devidos somente ' + (p.condicao_exito || 'em caso de êxito no procedimento').trim().replace(/\.$/, '') + '.' : '',
+  };
+  Object.assign(simples, H);
+  // paragrafos com marcador que viram várias linhas, ou somem quando vazios
+  const multi = { IMOVEL: imovel, ITENS: itens, EXCLUSOES: p.exclusoes && String(p.exclusoes).trim() ? ['Não estão incluídos nesta proposta ' + String(p.exclusoes).trim().replace(/^não estão incluídos nesta proposta\s*/i, '')] : [],
+    H_IMOVEL: imovel.length ? [H.H_IMOVEL] : [], HB_VAL: temExito ? null : [] };
+  xml = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, par => {
+    for (const k in multi) {
+      if (par.indexOf('{{' + k + '}}') < 0 || multi[k] === null) continue;
+      return multi[k].map(t => par.replace('{{' + k + '}}', escXml_(t))).join('');
+    }
+    return par;
+  });
+  xml = xml.replace(/\{\{([A-Z_0-9]+)\}\}/g, (m, k) => (k in simples ? escXml_(simples[k]) : ''));
+  return xml.replace(/<w:t>/g, '<w:t xml:space="preserve">');
+}
+if (typeof module !== 'undefined') module.exports = { preencherPropostaXml_, extensoReais_ };
+
+
+// ── Geração da proposta no próprio computador (grava na pasta do OneDrive sincronizada)
+const MODELO_ARQ_ = 'Modelo - Proposta de Honorarios (sistema).docx';
+const MESES_PASTA_ = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const temPastaLocal = () => typeof window.showDirectoryPicker === 'function';
+function idbPasta_(modo, valor) {
+  return new Promise((ok, falha) => {
+    const req = indexedDB.open('extracart', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('cfg');
+    req.onerror = () => falha(req.error);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('cfg', modo === 'get' ? 'readonly' : 'readwrite');
+      const st = tx.objectStore('cfg');
+      const r = modo === 'get' ? st.get('pastaPropostas') : st.put(valor, 'pastaPropostas');
+      r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error);
+    };
+  });
+}
+async function carregarJSZip_() {
+  if (window.JSZip) return;
+  await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = ok; s.onerror = () => falha(new Error('Sem internet para carregar o gerador de Word.')); document.head.appendChild(s); });
+}
+// Pede a pasta "5. Proposta de Honorários" (uma vez por computador) e confere se o modelo está nela
+async function escolherPastaPropostas() {
+  if (!temPastaLocal()) { toast('Este navegador não grava em pastas. Use o Chrome ou o Edge.', 'erro'); return null; }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id: 'propostas', mode: 'readwrite' }); } catch (e) { return null; }
+  try { await dir.getFileHandle(MODELO_ARQ_); } catch (e) { toast('Escolha a pasta "5. Proposta de Honorários" (a que tem o arquivo do modelo).', 'erro'); return null; }
+  await idbPasta_('put', dir);
+  toast('Pasta das propostas configurada neste computador.', 'ok');
+  if (viewAtual === 'propostas') renderPropostas();
+  return dir;
+}
+async function pastaPropostas_() {
+  let dir = null;
+  try { dir = await idbPasta_('get'); } catch (e) { dir = null; }
+  if (dir) {
+    let perm = await dir.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') perm = await dir.requestPermission({ mode: 'readwrite' });
+    if (perm === 'granted') return dir;
+  }
+  return escolherPastaPropostas();
+}
+async function subpasta_(dir, nome) { return dir.getDirectoryHandle(nome, { create: true }); }
+async function maiorNumero_(dir) {
+  let m = 0;
+  for await (const [nome] of dir.entries()) { const x = /^(\d+)\s*-\s*Proposta/i.exec(nome); if (x) m = Math.max(m, Number(x[1])); }
+  return m;
+}
+function nomeArquivo_(s) { return String(s).replace(/[\\/:*?"<>|#%]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120); }
+async function montarDocx_(modeloBlob, p, hoje) {
+  await carregarJSZip_();
+  const zip = await JSZip.loadAsync(modeloBlob);
+  const xml = await zip.file('word/document.xml').async('string');
+  zip.file('word/document.xml', preencherPropostaXml_(xml, p, hoje));
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+function baixarBlob_(blob, nome) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+// Gera e grava: <pasta>/<ano>/<n. Mês de ano>/<N - Proposta de honorários - serviço - cliente>.docx
+async function gerarArquivoProposta_(dir, p) {
+  const hoje = new Date(), ano = String(hoje.getFullYear()), n = hoje.getMonth() + 1;
+  const modelo = await (await dir.getFileHandle(MODELO_ARQ_)).getFile();
+  const dAno = await subpasta_(dir, ano);
+  let nomeMes = null;
+  for await (const [nome, h] of dAno.entries()) if (h.kind === 'directory' && new RegExp('^' + n + '\\.\\s').test(nome)) { nomeMes = nome; break; }
+  if (!nomeMes) nomeMes = n + '. ' + MESES_PASTA_[n - 1] + ' de ' + ano;
+  const dMes = await subpasta_(dAno, nomeMes);
+  const numero = Math.max(await maiorNumero_(dAno), await maiorNumero_(dMes)) + 1;
+  const nome = nomeArquivo_(numero + ' - Proposta de honorários - ' + p.servico + ' - ' + p.cliente) + '.docx';
+  const blob = await montarDocx_(modelo, p, hoje);
+  const fh = await dMes.getFileHandle(nome, { create: true });
+  const w = await fh.createWritable(); await w.write(blob); await w.close();
+  return { numero, arquivo_nome: ano + ' / ' + nomeMes + ' / ' + nome };
+}
+// Baixa uma cópia (sem gravar na pasta) — serve para quem está em outro computador
+async function baixarCopiaProposta(id) {
+  const p = propostas.find(x => x.id === id); if (!p) return;
+  let dir = null;
+  try { dir = await pastaPropostas_(); } catch (e) { dir = null; }
+  if (!dir) return;
+  try {
+    const modelo = await (await dir.getFileHandle(MODELO_ARQ_)).getFile();
+    const blob = await montarDocx_(modelo, p, new Date(p.created_at));
+    baixarBlob_(blob, (p.arquivo_nome ? p.arquivo_nome.split(' / ').pop() : nomeArquivo_('Proposta de honorários - ' + p.servico + ' - ' + p.cliente) + '.docx'));
+  } catch (e) { toast('Não foi possível montar a cópia: ' + e.message, 'erro'); }
+}
+
 // ── Propostas de honorários
 const ST_PROP = { gerar: 'Na fila', gerando: 'Gerando…', gerada: 'Pronta', erro: 'Erro', enviada: 'Enviada', aceita: 'Aceita', recusada: 'Recusada' };
 const ITENS_PADRAO = 'Análise da documentação imobiliária e técnica, bem como da legislação aplicável;\nElaboração e protocolo dos requerimentos necessários;\nAcompanhamento do procedimento até a decisão final, incluindo a análise e o atendimento de eventuais exigências, bem como a apresentação de manifestações e recursos administrativos, se necessários;\nDisponibilização de canal de comunicação direto com a equipe do escritório para informações, orientações e atualizações sobre o andamento dos procedimentos.';
@@ -4797,37 +4984,37 @@ async function renderPropostas() {
   if (viewAtual !== 'propostas') return;
   area.innerHTML = `
     <div class="section-header"><div><div class="section-title">Propostas de honorários</div>
-      <div class="section-sub">O sistema monta a proposta no modelo do escritório e salva no OneDrive (pasta 4. Proposta de Honorários, no mês). Leva até 5 minutos.</div></div>
-      <button class="btn btn-ouro" onclick="abrirProposta(null)">+ Nova proposta</button></div>
+      <div class="section-sub">O sistema monta a proposta em Word no modelo do escritório e grava no OneDrive, na pasta 5. Proposta de Honorários, dentro do ano e do mês.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="escolherPastaPropostas()">Pasta no computador</button><button class="btn btn-ouro" onclick="abrirProposta(null)">+ Nova proposta</button></div></div>
     <div class="tabela-wrap"><table>
-      <thead><tr><th>Data</th><th>Cliente</th><th>Serviço</th><th>Honorários</th><th>Situação</th><th>Arquivos</th></tr></thead>
+      <thead><tr><th>Data</th><th>Cliente</th><th>Serviço</th><th>Honorários</th><th>Situação</th><th>Arquivo</th></tr></thead>
       <tbody>${propostas.map(p => `<tr>
         <td style="white-space:nowrap">${fmtData(p.created_at.slice(0, 10))}</td>
         <td class="td-cliente"><span class="link-processo" onclick="abrirProposta('${p.id}')">${esc(p.cliente)}</span>${p.numero ? ` <small style="color:var(--texto-sec)">nº ${p.numero}</small>` : ''}</td>
         <td style="font-size:12.5px">${esc(p.servico)}</td>
         <td style="font-size:12.5px;white-space:nowrap">${p.honorarios_iniciais ? brl(p.honorarios_iniciais) : '—'}${p.honorarios_exito ? `<div style="color:var(--texto-sec)">+ êxito ${brl(p.honorarios_exito)}</div>` : ''}</td>
         <td><span class="bol-st prop-${p.status}" title="${esc(p.erro || '')}">${ST_PROP[p.status] || p.status}</span></td>
-        <td style="white-space:nowrap">${p.link_docx ? `<a class="btn btn-sm btn-outline" href="${esc(p.link_docx)}" target="_blank" rel="noopener">Word</a>` : ''} ${p.link_pdf ? `<a class="btn btn-sm btn-outline" href="${esc(p.link_pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
+        <td style="font-size:11.5px;color:var(--texto-sec);max-width:260px">${p.arquivo_nome ? esc(p.arquivo_nome.split(' / ').pop()) : ''}${p.status !== 'gerando' ? `<div style="margin-top:4px"><button class="btn btn-sm btn-outline" onclick="baixarCopiaProposta('${p.id}')">Baixar cópia</button></div>` : ''}</td>
       </tr>`).join('') || '<tr><td colspan="6"><div class="empty-state"><div class="icon ic-pasta"></div><h3>Nenhuma proposta ainda</h3></div></td></tr>'}</tbody>
     </table></div>`;
   clearTimeout(propTimer);
-  if (propostas.some(p => p.status === 'gerar' || p.status === 'gerando')) propTimer = setTimeout(() => { if (viewAtual === 'propostas') renderPropostas(); }, 30000);
+  if (false) propTimer = setTimeout(() => { if (viewAtual === 'propostas') renderPropostas(); }, 30000);
 }
 function abrirProposta(id, pre) {
   const p = id ? propostas.find(x => x.id === id) : Object.assign({ tratamento: 'Prezado', genero: 'o', area: 'imobiliária', validade_dias: 10, itens: ITENS_PADRAO, forma_pagamento: 'a definir entre as partes no momento da formalização contratual.' }, pre || {});
   if (!p) return;
   if (!id && p.cliente && !p.objeto) p.objeto = `a ${p.cliente}, referentes a `;
-  const bloqueada = id && ['gerando', 'gerada', 'enviada', 'aceita', 'recusada'].includes(p.status);
+  const bloqueada = id && ['gerada', 'enviada', 'aceita', 'recusada'].includes(p.status);
   fecharModal();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
       <div class="modal" style="max-width:860px">
         <div class="modal-header"><div><h2>${id ? 'Proposta — ' + esc(p.cliente) : 'Nova proposta de honorários'}</h2>
-          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Modelo Maragno Pereira Sociedade de Advogados · salva no OneDrive</div></div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Modelo Maragno Pereira Sociedade de Advogados · grava na pasta do OneDrive</div></div>
           <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
         <div class="modal-body">
           ${p.status === 'erro' ? `<div style="background:#fff5f5;border:1px solid #f5c2c2;color:#a12828;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">Não foi possível gerar: ${esc(p.erro || '')}</div>` : ''}
-          ${p.link_docx ? `<div class="mx-resumo">Arquivo: <b>${esc(p.arquivo_nome || '')}</b> · <a href="${esc(p.link_docx)}" target="_blank" rel="noopener">abrir no Word</a>${p.link_pdf ? ` · <a href="${esc(p.link_pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</div>` : ''}
+          ${p.arquivo_nome ? `<div class="mx-resumo">Arquivo no OneDrive: <b>5. Proposta de Honorários / ${esc(p.arquivo_nome)}</b></div>` : ''}
           <div class="form-row">
             <div class="form-group"><label>Cliente *</label><input type="text" id="pp-cliente" list="pp-clientes" value="${esc(p.cliente)}" oninput="sugerirObjeto()"><datalist id="pp-clientes">${clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</datalist></div>
             <div class="form-group"><label>Serviço (vai no nome do arquivo) *</label><input type="text" id="pp-servico" value="${esc(p.servico)}" placeholder="Ex.: Desmembramento"></div>
@@ -4852,7 +5039,7 @@ function abrirProposta(id, pre) {
             <div>${id ? `<select onchange="mudarStatusProposta('${id}', this.value)" class="sel-fase"><option value="">Mudar situação…</option>${['enviada', 'aceita', 'recusada'].map(s => `<option value="${s}">${ST_PROP[s]}</option>`).join('')}</select>` : ''}</div>
             <div style="display:flex;gap:8px">
               ${id ? `<button class="btn btn-sm btn-outline" onclick="salvarProposta('${id}', true)">Duplicar como nova</button>` : ''}
-              ${!bloqueada ? `<button class="btn btn-sm btn-ouro" onclick="salvarProposta(${id ? `'${id}'` : 'null'})">${id ? 'Salvar e gerar de novo' : 'Gerar proposta no OneDrive'}</button>` : `<button class="btn btn-sm btn-ouro" onclick="salvarProposta('${id}')">Gerar nova versão</button>`}
+              ${!bloqueada ? `<button class="btn btn-sm btn-ouro" onclick="salvarProposta(${id ? `'${id}'` : 'null'})">${id ? 'Salvar e gerar de novo' : 'Gerar proposta'}</button>` : `<button class="btn btn-sm btn-ouro" onclick="salvarProposta('${id}')">Gerar nova versão</button>`}
             </div>
           </div>
           <div id="pp-pre" style="display:none">${esc(JSON.stringify({ atendimento_id: p.atendimento_id || null, cliente_id: p.cliente_id || null }))}</div>
@@ -4870,16 +5057,29 @@ async function salvarProposta(id, duplicar) {
     cliente: v('pp-cliente'), cliente_id: cli ? cli.id : pre.cliente_id, servico: v('pp-servico'), tratamento: v('pp-trat'), genero: v('pp-gen'), area: v('pp-area') || 'imobiliária',
     objeto: v('pp-objeto'), imovel: v('pp-imovel') || null, itens: v('pp-itens'), exclusoes: v('pp-excl') || null,
     honorarios_iniciais: v('pp-ini') ? num(v('pp-ini')) : null, honorarios_exito: v('pp-exi') ? num(v('pp-exi')) : null, condicao_exito: v('pp-cond') || null,
-    forma_pagamento: v('pp-pag') || null, validade_dias: Number(v('pp-val')) || 10, status: 'gerar', erro: null, updated_at: new Date().toISOString(),
+    forma_pagamento: v('pp-pag') || null, validade_dias: Number(v('pp-val')) || 10, status: 'gerando', erro: null, updated_at: new Date().toISOString(),
   };
   if (!body.cliente || !body.servico || !body.honorarios_iniciais || !body.objeto) { toast('Preencha cliente, serviço, objeto e honorários iniciais.', 'erro'); return; }
+  // a pasta é pedida antes de tudo (o navegador só deixa pedir logo após o clique)
+  let dir = null;
+  try { dir = await pastaPropostas_(); } catch (e) { dir = null; }
+  if (!dir) { toast('Escolha a pasta "5. Proposta de Honorários" do OneDrive para gravar a proposta.', 'erro'); return; }
+  let reg;
   try {
-    if (id && !duplicar) await api('PATCH', 'propostas', body, `?id=eq.${id}`);
-    else { body.criado_por_nome = usuarioLogado.nome; body.atendimento_id = duplicar ? null : pre.atendimento_id; await api('POST', 'propostas', body); }
+    if (id && !duplicar) reg = (await api('PATCH', 'propostas', body, `?id=eq.${id}`))[0];
+    else { body.criado_por_nome = usuarioLogado.nome; body.atendimento_id = duplicar ? null : pre.atendimento_id; reg = (await api('POST', 'propostas', body))[0]; }
+  } catch (e) { toast('Erro ao salvar a proposta.', 'erro'); return; }
+  try {
+    const arq = await gerarArquivoProposta_(dir, Object.assign({}, body, reg || {}));
+    await api('PATCH', 'propostas', { status: 'gerada', numero: arq.numero, arquivo_nome: arq.arquivo_nome, updated_at: new Date().toISOString() }, `?id=eq.${reg.id}`);
     fecharModal();
-    toast('Proposta na fila. Em até 5 minutos ela aparece pronta no OneDrive.', 'ok');
-    if (viewAtual === 'propostas') renderPropostas(); else irPara('propostas');
-  } catch (e) { toast('Erro ao salvar a proposta.', 'erro'); }
+    toast('Proposta nº ' + arq.numero + ' gravada no OneDrive.', 'ok');
+  } catch (e) {
+    try { await api('PATCH', 'propostas', { status: 'erro', erro: String(e.message || e).slice(0, 300) }, `?id=eq.${reg.id}`); } catch (e2) {}
+    fecharModal();
+    toast('A proposta foi salva, mas o arquivo não foi gravado: ' + (e.message || e), 'erro');
+  }
+  if (viewAtual === 'propostas') renderPropostas(); else irPara('propostas');
 }
 async function mudarStatusProposta(id, st) {
   if (!st) return;
