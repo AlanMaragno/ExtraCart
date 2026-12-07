@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 2026-12-05b -->
+<!-- versão 18 · 2026-12-07 agenda-boletos-propostas -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
@@ -678,6 +678,65 @@
   .filtro-trib { display: inline-flex; align-items: center; gap: 6px; background: #eef4ff; color: var(--azul-med); border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 600; margin-left: 8px; }
   .filtro-trib button { border: none; background: none; color: inherit; cursor: pointer; font-size: 13px; }
   @media (max-width: 1100px) { .jud-topo { grid-template-columns: 1fr; } }
+
+  /* janela do dia */
+  .hoje-grid { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-bottom: 22px; }
+  .hoje-atend { background: linear-gradient(135deg, #0b3a6e 0%, #1f6feb 55%, #3b9eff 100%); color: #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(31,111,235,.25); }
+  .hoje-cab { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .hoje-tit { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  .hoje-sub { font-size: 12.5px; opacity: .8; margin-top: 2px; }
+  .hoje-btn { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+  .hoje-btn:hover { background: rgba(255,255,255,.26); }
+  .hoje-item { display: grid; grid-template-columns: 58px 1fr auto auto; gap: 12px; align-items: center; background: rgba(255,255,255,.12); border-radius: 10px; padding: 10px 12px; margin-bottom: 7px; cursor: pointer; }
+  .hoje-item:hover { background: rgba(255,255,255,.2); }
+  .hoje-item .hora { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hoje-item .quem b { display: block; font-weight: 600; }
+  .hoje-item .quem small { opacity: .8; font-size: 12px; }
+  .hoje-item .resp { font-size: 11.5px; background: rgba(255,255,255,.2); border-radius: 20px; padding: 2px 9px; font-weight: 600; }
+  .hoje-item.passou { opacity: .65; }
+  .hoje-item.feito { opacity: .55; }
+  .hoje-item .ok { font-weight: 700; }
+  .hoje-vazio { background: rgba(255,255,255,.1); border-radius: 10px; padding: 16px; text-align: center; font-size: 13.5px; opacity: .9; }
+  .hoje-rodape { display: flex; justify-content: space-between; font-size: 12.5px; opacity: .85; margin-top: 10px; gap: 10px; }
+  .hoje-rodape a { color: #fff; font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .hoje-boletos { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 16px; padding: 16px; box-shadow: var(--sombra); border-top: 4px solid #d97706; }
+  .hoje-cab2 { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+  .hoje-cab2 b { background: #d97706; color: #fff; border-radius: 8px; padding: 1px 9px; }
+  .hoje-vazio2, .hoje-mais { font-size: 12.5px; color: var(--texto-sec); padding: 8px 2px; }
+  .bol-lista { border: 1px solid var(--cinza-bd); border-radius: 10px; overflow: hidden; }
+  .bol-l { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #eef1f5; cursor: pointer; font-size: 13px; }
+  .bol-l:hover { background: #f8fafd; }
+  .bol-l > span:nth-child(2) { flex: 1; min-width: 0; }
+  .bol-l b { font-weight: 600; display: block; }
+  .bol-l small { color: var(--texto-sec); font-size: 11.5px; }
+  .bol-st { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 2px 9px; white-space: nowrap; background: #f1f4f9; color: #4b5a72; }
+  .bol-st.st-a_emitir { background: #fff3cd; color: #8a5a00; }
+  .bol-st.st-emitido { background: #e0ecff; color: #1f5fc4; }
+  .bol-st.st-enviado, .bol-st.st-pago { background: #dcfce7; color: #15803d; }
+  .bol-st.prop-gerada, .bol-st.prop-aceita { background: #dcfce7; color: #15803d; }
+  .bol-st.prop-gerar, .bol-st.prop-gerando { background: #e0ecff; color: #1f5fc4; }
+  .bol-st.prop-erro, .bol-st.prop-recusada { background: #fee2e2; color: #b91c1c; }
+  .bol-st.prop-enviada { background: #fff3cd; color: #8a5a00; }
+  /* agenda semanal */
+  .sem-grid { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); gap: 10px; }
+  .sem-dia { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; min-height: 260px; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--sombra); }
+  .sem-dia.fds { background: #fafbfd; }
+  .sem-dia.hoje { border: 2px solid var(--azul-med); }
+  .sem-cab { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 6px; border-bottom: 1px solid #eef1f5; cursor: pointer; }
+  .sem-cab span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-sec); font-weight: 600; }
+  .sem-cab b { font-size: 18px; }
+  .sem-dia.hoje .sem-cab b { color: var(--azul-med); }
+  .sem-item { border-radius: 8px; padding: 6px 8px; cursor: pointer; background: #eef4ff; border-left: 3px solid var(--azul-med); font-size: 12px; }
+  .sem-item:hover { filter: brightness(.97); }
+  .sem-item .h { font-weight: 700; display: flex; justify-content: space-between; }
+  .sem-item .h span { font-weight: 600; color: var(--texto-sec); font-size: 11px; }
+  .sem-item .c { font-weight: 600; margin-top: 2px; }
+  .sem-item .t { color: var(--texto-sec); font-size: 11px; }
+  .sem-item.st-realizado { background: #ecfdf3; border-left-color: #16a34a; }
+  .sem-item.st-cancelado, .sem-item.st-faltou { background: #f3f4f6; border-left-color: #9ca3af; text-decoration: line-through; opacity: .7; }
+  .sem-add { margin-top: auto; border: 1px dashed var(--cinza-bd); background: none; border-radius: 8px; color: var(--texto-sec); cursor: pointer; padding: 4px; }
+  .sem-add:hover { border-color: var(--azul-med); color: var(--azul-med); }
+  @media (max-width: 1200px) { .sem-grid { grid-template-columns: repeat(4, 1fr); } .hoje-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -731,6 +790,13 @@
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="atrasados">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> Atrasados
           <span class="sidebar-badge" id="badge-atrasados">0</span>
+        </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="atendimentos">
+          <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/><circle cx="12" cy="15.5" r="2.2"/></svg></span> Agenda de atendimentos
+          <span class="sidebar-badge" id="badge-atend" style="display:none">0</span>
+        </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="propostas">
+          <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span> Propostas
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="tarefas">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span> Tarefas
@@ -1288,6 +1354,7 @@ async function entrarNoSistema() {
   quadroVisao = 'minhas'; quadroPessoa = '';
   carregarTarefas().catch(() => {});
   Promise.all([carregarPrazos(), carregarJudiciais()]).then(atualizarBadgeAgenda).catch(() => {});
+  carregarBoletos().catch(() => {});
   montarChat();
 }
 
@@ -1394,7 +1461,9 @@ function renderPainel() {
 
   const tituloView = tipoFiltro ? tipoFiltro : viewAtual === 'atrasados' ? 'Procedimentos atrasados' : 'Painel Geral';
 
+  const mostrarHoje = viewAtual === 'painel' && !tipoFiltro;
   document.getElementById('content-area').innerHTML = `
+    ${mostrarHoje ? '<div id="janela-hoje"></div>' : ''}
     <div class="resumo-grid">
       <div class="resumo-card">
         <div class="label">Total de Processos</div>
@@ -1465,6 +1534,7 @@ function renderPainel() {
       </table>
     </div>
   `;
+  if (mostrarHoje) renderJanelaHoje();
 }
 
 function renderLinhas(lista) {
@@ -1781,6 +1851,7 @@ async function abrirProcesso(id) {
           <div class="etapas-lista">${etapasHtml || '<p style="color:var(--texto-sec);font-size:13px">Nenhuma etapa cadastrada.</p>'}</div>
 
           ${blocoVinculosProcesso(proc)}
+          ${blocoBoletos('processo_id', id, proc.cliente)}
           ${blocoTarefas('processo_id', id)}
           ${blocoOrientacoes('processo', id)}
 
@@ -1915,6 +1986,8 @@ function renderView() {
   if (viewAtual === 'emails') return renderEmails();
   if (viewAtual === 'prazos') return renderPrazos();
   if (viewAtual === 'agenda') return renderAgenda();
+  if (viewAtual === 'atendimentos') return renderAtendimentos();
+  if (viewAtual === 'propostas') return renderPropostas();
   if (viewAtual === 'tarefas') return renderQuadro();
   if (viewAtual === 'clientes') return renderClientes();
   if (viewAtual === 'judiciais') return renderJudiciais();
@@ -3861,6 +3934,7 @@ function abrirJudicial(id) {
             <button class="btn btn-sm btn-ouro" onclick="salvarJudicial(${id ? `'${id}'` : 'null'})">Salvar</button>
           </div>
           ${id ? `
+          ${blocoBoletos('judicial_id', id, j.cliente)}
           ${blocoTarefas('judicial_id', id)}
           ${blocoOrientacoes('judicial', id)}
           <div class="form-section-title">Andamentos e intimações</div>
@@ -4444,6 +4518,373 @@ async function confirmarMesclar(tab, idA, idB) {
     if (btn) { btn.disabled = false; btn.textContent = 'Juntar registros'; }
     toast('Erro ao juntar. Nada foi apagado; confira os registros.', 'erro');
   }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// AGENDA DE ATENDIMENTOS · BOLETOS E GUIAS · PROPOSTAS DE HONORÁRIOS
+// ══════════════════════════════════════════════════════════════════
+const TIPOS_ATEND = ['Consulta', 'Atendimento', 'Reunião', 'Retorno', 'Assinatura', 'Visita técnica'];
+const MODALIDADES = ['Presencial', 'Online', 'Telefone'];
+const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+let atendimentos = [], boletos = [], propostas = [];
+let semanaAg = null, agFiltro = 'todos';
+
+function isoDe(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function inicioSemana(iso) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoDe(d); }
+function somaDias(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); }
+const hhmm = h => (h ? String(h).slice(0, 5) : '—');
+const primeiroNome = s => String(s || '').split(' ')[0];
+
+async function carregarAtendimentos(de, ate) {
+  atendimentos = await api('GET', 'atendimentos', null, `?data=gte.${de}&data=lte.${ate}&order=data.asc,hora.asc`);
+  return atendimentos;
+}
+async function carregarBoletos() {
+  boletos = await api('GET', 'boletos', null, '?status=neq.cancelado&order=data_emitir.asc');
+  atualizarBadgeBoletos();
+  return boletos;
+}
+function boletosPendentes(dias) {
+  const lim = somaDias(hojeISO(), dias || 0);
+  return boletos.filter(b => (b.status === 'a_emitir' && b.data_emitir <= lim) || b.status === 'emitido');
+}
+function atualizarBadgeBoletos() {
+  const b = document.getElementById('badge-atend');
+  if (!b) return;
+  const n = boletos.filter(x => x.status === 'a_emitir' && x.data_emitir <= hojeISO()).length;
+  b.textContent = n; b.style.display = n ? '' : 'none';
+  b.title = n ? n + ' boleto(s)/guia(s) para emitir' : '';
+}
+
+// ── Janela colorida na tela inicial
+async function renderJanelaHoje() {
+  const box = document.getElementById('janela-hoje');
+  if (!box) return;
+  const hoje = hojeISO(), amanha = somaDias(hoje, 1);
+  let lista = [];
+  try { lista = await api('GET', 'atendimentos', null, `?data=gte.${hoje}&data=lte.${amanha}&status=neq.cancelado&order=hora.asc`); await carregarBoletos(); } catch (e) { box.innerHTML = ''; return; }
+  const deHoje = lista.filter(a => a.data === hoje), deAmanha = lista.filter(a => a.data === amanha);
+  const agora = new Date().toTimeString().slice(0, 5);
+  const pend = boletosPendentes(0);
+  box.innerHTML = `<div class="hoje-grid">
+    <div class="hoje-atend">
+      <div class="hoje-cab"><div><div class="hoje-tit">Atendimentos de hoje</div><div class="hoje-sub">${(s => s[0].toUpperCase() + s.slice(1))(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))}</div></div>
+        <button class="hoje-btn" onclick="abrirAtendimento(null)">+ Agendar</button></div>
+      ${deHoje.length ? deHoje.map(a => `<div class="hoje-item ${a.status === 'realizado' ? 'feito' : ''} ${a.status === 'agendado' && a.hora && hhmm(a.hora) < agora ? 'passou' : ''}" onclick="abrirAtendimento('${a.id}')">
+          <span class="hora">${hhmm(a.hora)}</span>
+          <span class="quem"><b>${esc(a.cliente)}</b><small>${esc(a.tipo)}${a.modalidade && a.modalidade !== 'Presencial' ? ' · ' + esc(a.modalidade) : ''}${a.assunto ? ' · ' + esc(a.assunto) : ''}</small></span>
+          <span class="resp">${esc(primeiroNome(a.responsavel_nome))}</span>
+          ${a.status === 'realizado' ? '<span class="ok">✓</span>' : ''}
+        </div>`).join('') : '<div class="hoje-vazio">Nenhum atendimento marcado para hoje.</div>'}
+      <div class="hoje-rodape">${deAmanha.length ? `Amanhã: ${deAmanha.length} atendimento(s) — ${deAmanha.slice(0, 3).map(a => hhmm(a.hora) + ' ' + esc(primeiroNome(a.cliente))).join(', ')}` : 'Amanhã: nada marcado'}
+        <a onclick="irPara('atendimentos')">Ver agenda →</a></div>
+    </div>
+    <div class="hoje-boletos">
+      <div class="hoje-cab2"><span>Boletos e guias</span><b>${pend.length}</b></div>
+      ${pend.length ? pend.slice(0, 6).map(b => `<div class="bol-l" onclick="abrirBoleto('${b.id}')"><span class="bol-st st-${b.status}">${b.status === 'emitido' ? 'enviar' : 'emitir'}</span>
+        <span><b>${esc(b.cliente || '')}</b><small>${esc(b.descricao)}${b.vencimento ? ' · vence ' + fmtData(b.vencimento) : ''}</small></span></div>`).join('') + (pend.length > 6 ? `<div class="hoje-mais">+ ${pend.length - 6} outros</div>` : '')
+        : '<div class="hoje-vazio2">Nada para emitir hoje.</div>'}
+    </div>
+  </div>`;
+}
+function irPara(view) { const el = document.querySelector(`.sidebar-item[data-view="${view}"]`); if (el) el.click(); }
+
+// ── Agenda semanal
+async function renderAtendimentos() {
+  const area = document.getElementById('content-area');
+  if (!semanaAg) semanaAg = inicioSemana(hojeISO());
+  area.innerHTML = carregandoHtml();
+  const fim = somaDias(semanaAg, 6);
+  try { await carregarAtendimentos(semanaAg, fim); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar a agenda</h3></div>'; return; }
+  if (viewAtual !== 'atendimentos') return;
+  const eu = sessao.user.id;
+  const lista = agFiltro === 'meus' ? atendimentos.filter(a => a.responsavel_id === eu) : atendimentos;
+  const dias = Array.from({ length: 7 }, (_, i) => somaDias(semanaAg, i));
+  const hoje = hojeISO();
+  const d1 = new Date(semanaAg + 'T12:00:00'), d7 = new Date(fim + 'T12:00:00');
+  area.innerHTML = `
+    <div class="section-header" style="align-items:center">
+      <div><div class="section-title">Agenda de atendimentos</div>
+        <div class="section-sub">${d1.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} a ${d7.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })} · ${lista.filter(a => a.status !== 'cancelado').length} atendimento(s)</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="mes-nav"><button class="seta" onclick="semanaAg=somaDias(semanaAg,-7);renderAtendimentos()">‹</button>
+          <button class="btn btn-sm btn-outline" onclick="semanaAg=inicioSemana(hojeISO());renderAtendimentos()">Esta semana</button>
+          <button class="seta" onclick="semanaAg=somaDias(semanaAg,7);renderAtendimentos()">›</button></div>
+        <select onchange="agFiltro=this.value;renderAtendimentos()" style="padding:7px 10px;border:1px solid #d5dce6;border-radius:8px;font-family:Inter,sans-serif">
+          <option value="todos" ${agFiltro === 'todos' ? 'selected' : ''}>Toda a equipe</option><option value="meus" ${agFiltro === 'meus' ? 'selected' : ''}>Só os meus</option></select>
+        <button class="btn btn-ouro" onclick="abrirAtendimento(null)">+ Agendar atendimento</button>
+      </div>
+    </div>
+    <div class="sem-grid">${dias.map((d, i) => {
+      const doDia = lista.filter(a => a.data === d);
+      const dt = new Date(d + 'T12:00:00');
+      return `<div class="sem-dia ${d === hoje ? 'hoje' : ''} ${i > 4 ? 'fds' : ''}">
+        <div class="sem-cab" onclick="abrirAtendimento(null, {data:'${d}'})" title="Agendar neste dia"><span>${DIAS_SEMANA[dt.getDay()]}</span><b>${dt.getDate()}</b></div>
+        ${doDia.map(a => `<div class="sem-item st-${a.status}" onclick="abrirAtendimento('${a.id}')">
+          <div class="h">${hhmm(a.hora)} <span>${esc(primeiroNome(a.responsavel_nome))}</span></div>
+          <div class="c">${esc(a.cliente)}</div><div class="t">${esc(a.tipo)}${a.modalidade && a.modalidade !== 'Presencial' ? ' · ' + esc(a.modalidade) : ''}</div></div>`).join('')}
+        <button class="sem-add" onclick="abrirAtendimento(null, {data:'${d}'})">+</button>
+      </div>`;
+    }).join('')}</div>`;
+}
+
+function abrirAtendimento(id, pre) {
+  const a = id ? atendimentos.find(x => x.id === id) : Object.assign({ data: hojeISO(), hora: '', duracao_min: 60, tipo: 'Consulta', modalidade: 'Presencial', status: 'agendado', responsavel_id: sessao.user.id }, pre || {});
+  if (id && !a) { api('GET', 'atendimentos', null, `?id=eq.${id}`).then(r => { if (r[0]) { atendimentos.push(r[0]); abrirAtendimento(id); } }); return; }
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:720px">
+        <div class="modal-header"><div><h2>${id ? esc(a.cliente) : 'Agendar atendimento'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${id ? `${fmtData(a.data)} às ${hhmm(a.hora)} · ${esc(a.tipo)}` : 'Fica na agenda do sistema e na agenda do Google'}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-row-3">
+            <div class="form-group"><label>Data *</label><input type="date" id="at-data" value="${esc(a.data)}"></div>
+            <div class="form-group"><label>Hora *</label><input type="time" id="at-hora" value="${esc(hhmm(a.hora) === '—' ? '' : hhmm(a.hora))}"></div>
+            <div class="form-group"><label>Duração</label><select id="at-dur">${[30, 45, 60, 90, 120].map(m => `<option value="${m}" ${Number(a.duracao_min) === m ? 'selected' : ''}>${m < 60 ? m + ' min' : (m / 60) + 'h' + (m % 60 ? '30' : '')}</option>`).join('')}</select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Cliente *</label><input type="text" id="at-cliente" list="at-clientes" value="${esc(a.cliente)}" placeholder="Nome do cliente"><datalist id="at-clientes">${clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</datalist></div>
+            <div class="form-group"><label>Telefone</label><input type="text" id="at-tel" value="${esc(a.telefone)}"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Tipo</label><select id="at-tipo">${TIPOS_ATEND.map(t => `<option ${a.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Modalidade</label><select id="at-mod">${MODALIDADES.map(t => `<option ${a.modalidade === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Quem atende</label><select id="at-resp">${perfis.map(p => `<option value="${p.id}" ${a.responsavel_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
+          </div>
+          <div class="form-group"><label>Assunto</label><input type="text" id="at-assunto" value="${esc(a.assunto)}" placeholder="Ex.: usucapião de terreno em Biguaçu"></div>
+          <div class="form-group"><label>Anotações do atendimento</label><textarea id="at-anot" rows="4" style="resize:vertical">${esc(a.anotacoes)}</textarea></div>
+          ${id ? `<div class="form-group"><label>Situação</label><select id="at-status">${[['agendado', 'Agendado'], ['realizado', 'Realizado'], ['faltou', 'Cliente faltou'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <div>${id ? `<button class="btn btn-sm btn-danger" onclick="excluirAtendimento('${id}')">Excluir</button>` : ''}</div>
+            <div style="display:flex;gap:8px">
+              ${id ? `<button class="btn btn-sm btn-outline" onclick="salvarAtendimento('${id}', 'proposta')">Realizado → fazer proposta</button>` : ''}
+              <button class="btn btn-sm btn-ouro" onclick="salvarAtendimento(${id ? `'${id}'` : 'null'})">${id ? 'Salvar' : 'Agendar'}</button>
+            </div>
+          </div>
+        </div></div></div>`);
+}
+async function salvarAtendimento(id, depois) {
+  const v = k => (document.getElementById(k) ? document.getElementById(k).value.trim() : '');
+  const resp = perfis.find(p => p.id === v('at-resp'));
+  const cli = clientes.find(c => c.nome.toLowerCase() === v('at-cliente').toLowerCase());
+  const body = {
+    data: v('at-data'), hora: v('at-hora') || null, duracao_min: Number(v('at-dur')) || 60, cliente: v('at-cliente'), cliente_id: cli ? cli.id : null,
+    telefone: v('at-tel') || (cli && cli.telefone) || null, tipo: v('at-tipo'), modalidade: v('at-mod'), assunto: v('at-assunto') || null,
+    responsavel_id: v('at-resp'), responsavel_nome: resp ? resp.nome : null, anotacoes: v('at-anot') || null, updated_at: new Date().toISOString(),
+  };
+  if (id) body.status = depois === 'proposta' ? 'realizado' : v('at-status') || 'agendado';
+  if (!body.data || !body.hora || !body.cliente) { toast('Informe data, hora e cliente.', 'erro'); return; }
+  try {
+    let reg;
+    if (id) reg = (await api('PATCH', 'atendimentos', body, `?id=eq.${id}`))[0];
+    else { body.criado_por_nome = usuarioLogado.nome; body.status = 'agendado'; reg = (await api('POST', 'atendimentos', body))[0]; }
+    fecharModal();
+    toast(id ? 'Atendimento salvo.' : 'Atendimento agendado! Em instantes aparece também na agenda do Google.', 'ok');
+    if (depois === 'proposta') { abrirProposta(null, { cliente: reg.cliente, cliente_id: reg.cliente_id, atendimento_id: reg.id, servico: reg.assunto || '' }); }
+    if (viewAtual === 'atendimentos') renderAtendimentos();
+    if (viewAtual === 'painel') renderJanelaHoje();
+  } catch (e) { toast('Erro ao salvar o atendimento.', 'erro'); }
+}
+async function excluirAtendimento(id) {
+  if (!confirm('Excluir este atendimento?')) return;
+  try { await api('PATCH', 'atendimentos', { status: 'cancelado' }, `?id=eq.${id}`); await api('DELETE', 'atendimentos', null, `?id=eq.${id}`); fecharModal(); toast('Atendimento excluído.', 'ok'); if (viewAtual === 'atendimentos') renderAtendimentos(); if (viewAtual === 'painel') renderJanelaHoje(); }
+  catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+// ── Boletos e guias dentro dos processos
+const ST_BOLETO = { a_emitir: 'A emitir', emitido: 'Emitido · enviar', enviado: 'Enviado ao cliente', pago: 'Pago', cancelado: 'Cancelado' };
+function blocoBoletos(campo, id, cliente) {
+  const bs = boletos.filter(b => b[campo] === id).sort((a, b) => a.data_emitir.localeCompare(b.data_emitir));
+  const abertos = bs.filter(b => b.status === 'a_emitir' || b.status === 'emitido');
+  return `<div class="form-section-title">Boletos e guias (${abertos.length} em aberto)</div>
+    ${bs.length ? `<div class="bol-lista">${bs.map(b => `<div class="bol-l" onclick="abrirBoleto('${b.id}')">
+      <span class="bol-st st-${b.status}">${ST_BOLETO[b.status]}</span>
+      <span><b>${esc(b.descricao)}${b.parcela ? ' · ' + esc(b.parcela) : ''}</b><small>emitir em ${fmtData(b.data_emitir)}${b.vencimento ? ' · vence ' + fmtData(b.vencimento) : ''}${b.valor ? ' · ' + brl(b.valor) : ''}</small></span>
+      ${b.status === 'a_emitir' ? `<button class="btn btn-sm btn-outline" onclick="event.stopPropagation();mudarBoleto('${b.id}','emitido')">Emitido</button>` : b.status === 'emitido' ? `<button class="btn btn-sm btn-verde" onclick="event.stopPropagation();mudarBoleto('${b.id}','enviado')">Enviado</button>` : ''}
+    </div>`).join('')}</div>` : '<p class="vazio">Nenhum boleto ou guia programado.</p>'}
+    <button class="btn btn-sm btn-outline" style="margin-top:6px" data-cli="${esc(cliente || '')}" onclick="abrirBoleto(null, {${campo}: '${id}', cliente: this.dataset.cli})">+ Programar boleto / guia</button>`;
+}
+function abrirBoleto(id, pre) {
+  const b = id ? boletos.find(x => x.id === id) : Object.assign({ descricao: 'Boleto de depósito judicial', data_emitir: hojeISO(), status: 'a_emitir' }, pre || {});
+  if (!b) return;
+  const voltar = b.judicial_id ? `abrirJudicial('${b.judicial_id}')` : b.processo_id ? `abrirProcesso('${b.processo_id}')` : 'fecharModal()';
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:620px">
+        <div class="modal-header"><div><h2>${id ? 'Boleto / guia' : 'Programar boleto ou guia'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(b.cliente || '')} · o sistema avisa no dia de emitir</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-group"><label>Descrição *</label><input type="text" id="bl-desc" list="bl-descs" value="${esc(b.descricao)}">
+            <datalist id="bl-descs"><option>Boleto de depósito judicial</option><option>Guia de custas processuais</option><option>Guia de emolumentos</option><option>Guia de ITBI</option><option>Taxa municipal</option></datalist></div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Emitir em *</label><input type="date" id="bl-emitir" value="${esc(b.data_emitir)}"></div>
+            <div class="form-group"><label>Vencimento</label><input type="date" id="bl-venc" value="${esc(b.vencimento)}"></div>
+            <div class="form-group"><label>Valor (R$)</label><input type="text" id="bl-valor" inputmode="decimal" value="${b.valor ? esc(Number(b.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}"></div>
+          </div>
+          ${id ? `<div class="form-row"><div class="form-group"><label>Situação</label><select id="bl-status">${Object.entries(ST_BOLETO).map(([k, t]) => `<option value="${k}" ${b.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Link do boleto (opcional)</label><input type="text" id="bl-link" value="${esc(b.link)}"></div></div>`
+          : `<div class="form-row"><div class="form-group"><label>Repetir todo mês</label><select id="bl-rep">${[1, 2, 3, 4, 5, 6, 10, 12, 18, 24, 36].map(n => `<option value="${n}">${n === 1 ? 'Não (só uma vez)' : n + ' meses'}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Link do boleto (opcional)</label><input type="text" id="bl-link"></div></div>`}
+          <div class="form-group"><label>Observações</label><input type="text" id="bl-obs" value="${esc(b.observacoes)}" placeholder="Ex.: enviar por WhatsApp para a filha"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px">
+            <div>${id ? `<button class="btn btn-sm btn-danger" onclick="excluirBoleto('${id}')">Excluir</button>` : ''}</div>
+            <div style="display:flex;gap:8px"><button class="btn btn-sm btn-outline" onclick="${voltar}">Voltar ao processo</button>
+            <button class="btn btn-sm btn-ouro" onclick="salvarBoleto(${id ? `'${id}'` : 'null'})">Salvar</button></div>
+          </div>
+          <div id="bl-pre" style="display:none">${esc(JSON.stringify({ processo_id: b.processo_id || null, judicial_id: b.judicial_id || null, cliente: b.cliente || null }))}</div>
+        </div></div></div>`);
+}
+async function salvarBoleto(id) {
+  const v = k => (document.getElementById(k) ? document.getElementById(k).value.trim() : '');
+  const base = { descricao: v('bl-desc'), data_emitir: v('bl-emitir'), vencimento: v('bl-venc') || null, valor: v('bl-valor') ? num(v('bl-valor')) : null, link: v('bl-link') || null, observacoes: v('bl-obs') || null, updated_at: new Date().toISOString() };
+  if (!base.descricao || !base.data_emitir) { toast('Informe a descrição e a data de emitir.', 'erro'); return; }
+  const pre = JSON.parse(document.getElementById('bl-pre').textContent);
+  try {
+    let alvo = pre;
+    if (id) {
+      const st = v('bl-status'); const antigo = boletos.find(x => x.id === id);
+      Object.assign(base, { status: st });
+      if (st === 'emitido' && !antigo.emitido_em) base.emitido_em = new Date().toISOString();
+      if (st === 'enviado' && !antigo.enviado_em) base.enviado_em = new Date().toISOString();
+      if (antigo.data_emitir !== base.data_emitir) base.notificado = false;
+      await api('PATCH', 'boletos', base, `?id=eq.${id}`);
+      alvo = antigo;
+    } else {
+      const n = Number(v('bl-rep')) || 1, grupo = n > 1 ? crypto.randomUUID() : null;
+      const linhas = Array.from({ length: n }, (_, i) => Object.assign({}, base, pre, {
+        status: 'a_emitir', data_emitir: addMeses(base.data_emitir, i), vencimento: base.vencimento ? addMeses(base.vencimento, i) : null, grupo, parcela: n > 1 ? `${i + 1}/${n}` : null,
+      }));
+      await api('POST', 'boletos', linhas);
+    }
+    await carregarBoletos();
+    toast('Boleto/guia salvo. O sistema avisa no dia de emitir.', 'ok');
+    if (alvo.judicial_id) abrirJudicial(alvo.judicial_id); else if (alvo.processo_id) abrirProcesso(alvo.processo_id); else fecharModal();
+    if (viewAtual === 'painel') renderJanelaHoje();
+  } catch (e) { toast('Erro ao salvar o boleto.', 'erro'); }
+}
+async function mudarBoleto(id, status) {
+  const corpo = { status, updated_at: new Date().toISOString() };
+  if (status === 'emitido') corpo.emitido_em = new Date().toISOString();
+  if (status === 'enviado') corpo.enviado_em = new Date().toISOString();
+  try {
+    await api('PATCH', 'boletos', corpo, `?id=eq.${id}`);
+    const b = boletos.find(x => x.id === id);
+    await carregarBoletos();
+    toast(status === 'emitido' ? 'Marcado como emitido. Falta enviar ao cliente.' : 'Marcado como enviado ao cliente.', 'ok');
+    if (document.getElementById('modal-overlay') && b) { if (b.judicial_id) abrirJudicial(b.judicial_id); else if (b.processo_id) abrirProcesso(b.processo_id); }
+    if (viewAtual === 'painel') renderJanelaHoje();
+  } catch (e) { toast('Erro ao atualizar.', 'erro'); }
+}
+async function excluirBoleto(id) {
+  if (!confirm('Excluir este boleto/guia?')) return;
+  const b = boletos.find(x => x.id === id);
+  try { await api('DELETE', 'boletos', null, `?id=eq.${id}`); await carregarBoletos(); toast('Excluído.', 'ok'); if (b && b.judicial_id) abrirJudicial(b.judicial_id); else if (b && b.processo_id) abrirProcesso(b.processo_id); else fecharModal(); }
+  catch (e) { toast('Erro ao excluir.', 'erro'); }
+}
+
+// ── Propostas de honorários
+const ST_PROP = { gerar: 'Na fila', gerando: 'Gerando…', gerada: 'Pronta', erro: 'Erro', enviada: 'Enviada', aceita: 'Aceita', recusada: 'Recusada' };
+const ITENS_PADRAO = 'Análise da documentação imobiliária e técnica, bem como da legislação aplicável;\nElaboração e protocolo dos requerimentos necessários;\nAcompanhamento do procedimento até a decisão final, incluindo a análise e o atendimento de eventuais exigências, bem como a apresentação de manifestações e recursos administrativos, se necessários;\nDisponibilização de canal de comunicação direto com a equipe do escritório para informações, orientações e atualizações sobre o andamento dos procedimentos.';
+let propTimer = null;
+async function renderPropostas() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = carregandoHtml();
+  try { propostas = await api('GET', 'propostas', null, '?order=created_at.desc&limit=300'); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar as propostas</h3></div>'; return; }
+  if (viewAtual !== 'propostas') return;
+  area.innerHTML = `
+    <div class="section-header"><div><div class="section-title">Propostas de honorários</div>
+      <div class="section-sub">O sistema monta a proposta no modelo do escritório e salva no OneDrive (pasta 4. Proposta de Honorários, no mês). Leva até 5 minutos.</div></div>
+      <button class="btn btn-ouro" onclick="abrirProposta(null)">+ Nova proposta</button></div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Data</th><th>Cliente</th><th>Serviço</th><th>Honorários</th><th>Situação</th><th>Arquivos</th></tr></thead>
+      <tbody>${propostas.map(p => `<tr>
+        <td style="white-space:nowrap">${fmtData(p.created_at.slice(0, 10))}</td>
+        <td class="td-cliente"><span class="link-processo" onclick="abrirProposta('${p.id}')">${esc(p.cliente)}</span>${p.numero ? ` <small style="color:var(--texto-sec)">nº ${p.numero}</small>` : ''}</td>
+        <td style="font-size:12.5px">${esc(p.servico)}</td>
+        <td style="font-size:12.5px;white-space:nowrap">${p.honorarios_iniciais ? brl(p.honorarios_iniciais) : '—'}${p.honorarios_exito ? `<div style="color:var(--texto-sec)">+ êxito ${brl(p.honorarios_exito)}</div>` : ''}</td>
+        <td><span class="bol-st prop-${p.status}" title="${esc(p.erro || '')}">${ST_PROP[p.status] || p.status}</span></td>
+        <td style="white-space:nowrap">${p.link_docx ? `<a class="btn btn-sm btn-outline" href="${esc(p.link_docx)}" target="_blank" rel="noopener">Word</a>` : ''} ${p.link_pdf ? `<a class="btn btn-sm btn-outline" href="${esc(p.link_pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
+      </tr>`).join('') || '<tr><td colspan="6"><div class="empty-state"><div class="icon ic-pasta"></div><h3>Nenhuma proposta ainda</h3></div></td></tr>'}</tbody>
+    </table></div>`;
+  clearTimeout(propTimer);
+  if (propostas.some(p => p.status === 'gerar' || p.status === 'gerando')) propTimer = setTimeout(() => { if (viewAtual === 'propostas') renderPropostas(); }, 30000);
+}
+function abrirProposta(id, pre) {
+  const p = id ? propostas.find(x => x.id === id) : Object.assign({ tratamento: 'Prezado', genero: 'o', area: 'imobiliária', validade_dias: 10, itens: ITENS_PADRAO, forma_pagamento: 'a definir entre as partes no momento da formalização contratual.' }, pre || {});
+  if (!p) return;
+  if (!id && p.cliente && !p.objeto) p.objeto = `a ${p.cliente}, referentes a `;
+  const bloqueada = id && ['gerando', 'gerada', 'enviada', 'aceita', 'recusada'].includes(p.status);
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:860px">
+        <div class="modal-header"><div><h2>${id ? 'Proposta — ' + esc(p.cliente) : 'Nova proposta de honorários'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Modelo Maragno Pereira Sociedade de Advogados · salva no OneDrive</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          ${p.status === 'erro' ? `<div style="background:#fff5f5;border:1px solid #f5c2c2;color:#a12828;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">Não foi possível gerar: ${esc(p.erro || '')}</div>` : ''}
+          ${p.link_docx ? `<div class="mx-resumo">Arquivo: <b>${esc(p.arquivo_nome || '')}</b> · <a href="${esc(p.link_docx)}" target="_blank" rel="noopener">abrir no Word</a>${p.link_pdf ? ` · <a href="${esc(p.link_pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</div>` : ''}
+          <div class="form-row">
+            <div class="form-group"><label>Cliente *</label><input type="text" id="pp-cliente" list="pp-clientes" value="${esc(p.cliente)}" oninput="sugerirObjeto()"><datalist id="pp-clientes">${clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</datalist></div>
+            <div class="form-group"><label>Serviço (vai no nome do arquivo) *</label><input type="text" id="pp-servico" value="${esc(p.servico)}" placeholder="Ex.: Desmembramento"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Saudação</label><select id="pp-trat">${['Prezado', 'Prezada', 'Prezados', 'Prezadas', 'Prezado(a)'].map(t => `<option ${p.tratamento === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Nas despesas, o cliente é</label><select id="pp-gen">${[['o', 'o CLIENTE (masc.)'], ['a', 'a CLIENTE (fem./empresa)'], ['os', 'os CLIENTES'], ['as', 'as CLIENTES']].map(([k, t]) => `<option value="${k}" ${p.genero === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Área</label><input type="text" id="pp-area" value="${esc(p.area)}" placeholder="imobiliária e urbanística"></div>
+          </div>
+          <div class="form-group"><label>Objeto (continua a frase "…a prestação de serviços advocatícios")</label><textarea id="pp-objeto" rows="3" style="resize:vertical">${esc(p.objeto)}</textarea></div>
+          <div class="form-group"><label>Identificação do imóvel (opcional · um parágrafo por linha)</label><textarea id="pp-imovel" rows="3" style="resize:vertical" placeholder="Deixe em branco para tirar a seção do imóvel">${esc(p.imovel)}</textarea></div>
+          <div class="form-group"><label>Serviços incluídos (um por linha · o sistema numera a), b), c)…)</label><textarea id="pp-itens" rows="6" style="resize:vertical">${esc(p.itens)}</textarea></div>
+          <div class="form-group"><label>Não incluído (continua "Não estão incluídos nesta proposta…" · opcional)</label><textarea id="pp-excl" rows="2" style="resize:vertical">${esc(p.exclusoes)}</textarea></div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Honorários iniciais (R$) *</label><input type="text" id="pp-ini" inputmode="decimal" value="${p.honorarios_iniciais ? esc(Number(p.honorarios_iniciais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}"></div>
+            <div class="form-group"><label>Honorários de êxito (R$)</label><input type="text" id="pp-exi" inputmode="decimal" value="${p.honorarios_exito ? esc(Number(p.honorarios_exito).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : ''}"></div>
+            <div class="form-group"><label>Validade (dias úteis)</label><input type="number" id="pp-val" min="1" value="${esc(p.validade_dias || 10)}"></div>
+          </div>
+          <div class="form-group"><label>Êxito devido somente… (condição)</label><input type="text" id="pp-cond" value="${esc(p.condicao_exito)}" placeholder="Ex.: se o Município aprovar o desmembramento"></div>
+          <div class="form-group"><label>Forma de pagamento</label><input type="text" id="pp-pag" value="${esc(p.forma_pagamento)}"></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <div>${id ? `<select onchange="mudarStatusProposta('${id}', this.value)" class="sel-fase"><option value="">Mudar situação…</option>${['enviada', 'aceita', 'recusada'].map(s => `<option value="${s}">${ST_PROP[s]}</option>`).join('')}</select>` : ''}</div>
+            <div style="display:flex;gap:8px">
+              ${id ? `<button class="btn btn-sm btn-outline" onclick="salvarProposta('${id}', true)">Duplicar como nova</button>` : ''}
+              ${!bloqueada ? `<button class="btn btn-sm btn-ouro" onclick="salvarProposta(${id ? `'${id}'` : 'null'})">${id ? 'Salvar e gerar de novo' : 'Gerar proposta no OneDrive'}</button>` : `<button class="btn btn-sm btn-ouro" onclick="salvarProposta('${id}')">Gerar nova versão</button>`}
+            </div>
+          </div>
+          <div id="pp-pre" style="display:none">${esc(JSON.stringify({ atendimento_id: p.atendimento_id || null, cliente_id: p.cliente_id || null }))}</div>
+        </div></div></div>`);
+}
+function sugerirObjeto() {
+  const o = document.getElementById('pp-objeto'), c = document.getElementById('pp-cliente').value.trim();
+  if (o && (!o.value.trim() || /^a .*, referentes a $/.test(o.value))) o.value = c ? `a ${c}, referentes a ` : '';
+}
+async function salvarProposta(id, duplicar) {
+  const v = k => (document.getElementById(k) ? document.getElementById(k).value.trim() : '');
+  const pre = JSON.parse(document.getElementById('pp-pre').textContent);
+  const cli = clientes.find(c => c.nome.toLowerCase() === v('pp-cliente').toLowerCase());
+  const body = {
+    cliente: v('pp-cliente'), cliente_id: cli ? cli.id : pre.cliente_id, servico: v('pp-servico'), tratamento: v('pp-trat'), genero: v('pp-gen'), area: v('pp-area') || 'imobiliária',
+    objeto: v('pp-objeto'), imovel: v('pp-imovel') || null, itens: v('pp-itens'), exclusoes: v('pp-excl') || null,
+    honorarios_iniciais: v('pp-ini') ? num(v('pp-ini')) : null, honorarios_exito: v('pp-exi') ? num(v('pp-exi')) : null, condicao_exito: v('pp-cond') || null,
+    forma_pagamento: v('pp-pag') || null, validade_dias: Number(v('pp-val')) || 10, status: 'gerar', erro: null, updated_at: new Date().toISOString(),
+  };
+  if (!body.cliente || !body.servico || !body.honorarios_iniciais || !body.objeto) { toast('Preencha cliente, serviço, objeto e honorários iniciais.', 'erro'); return; }
+  try {
+    if (id && !duplicar) await api('PATCH', 'propostas', body, `?id=eq.${id}`);
+    else { body.criado_por_nome = usuarioLogado.nome; body.atendimento_id = duplicar ? null : pre.atendimento_id; await api('POST', 'propostas', body); }
+    fecharModal();
+    toast('Proposta na fila. Em até 5 minutos ela aparece pronta no OneDrive.', 'ok');
+    if (viewAtual === 'propostas') renderPropostas(); else irPara('propostas');
+  } catch (e) { toast('Erro ao salvar a proposta.', 'erro'); }
+}
+async function mudarStatusProposta(id, st) {
+  if (!st) return;
+  try { await api('PATCH', 'propostas', { status: st, updated_at: new Date().toISOString() }, `?id=eq.${id}`); fecharModal(); toast('Situação atualizada.', 'ok'); renderPropostas(); }
+  catch (e) { toast('Erro ao atualizar.', 'erro'); }
 }
 
 // ══════════════════════════════════════════════════════════════════
