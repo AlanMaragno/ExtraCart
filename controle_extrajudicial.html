@@ -780,6 +780,37 @@
   .sem-item.st-cancelado, .sem-item.st-faltou { background: #f3f4f6; border-left-color: #9ca3af; text-decoration: line-through; opacity: .7; }
   .sem-add { margin-top: auto; border: 1px dashed var(--cinza-bd); background: none; border-radius: 8px; color: var(--texto-sec); cursor: pointer; padding: 4px; }
   .sem-add:hover { border-color: var(--azul-med); color: var(--azul-med); }
+  /* agenda fechada e visão do mês */
+  .ag-bloq { border: 1px solid; border-left-width: 4px; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; cursor: pointer; line-height: 1.3; }
+  .ag-bloq small { display: block; font-size: 11px; opacity: .85; }
+  .ag-bloq.curta { padding: 1px 6px; font-size: 11px; border-left-width: 3px; margin-bottom: 2px; }
+  .ag-legenda { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 12px; color: var(--texto-sec); }
+  .ag-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+  .ag-legenda i, .bq-linha i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .ag-legenda .dica { font-size: 11px; opacity: .8; }
+  .modal-mes { max-width: 1100px; }
+  .mes-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mes-sem { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-sec); font-weight: 600; text-align: center; padding: 2px 0 4px; }
+  .mes-dia { border: 1px solid var(--cinza-bd); border-radius: 8px; min-height: 96px; padding: 4px 5px; background: #fff; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+  .mes-dia.fds { background: #fafbfd; }
+  .mes-dia.fora { opacity: .45; }
+  .mes-dia.hoje { border: 2px solid var(--azul-med); }
+  .mes-num { display: flex; justify-content: space-between; align-items: center; }
+  .mes-num b { font-size: 13px; cursor: pointer; padding: 0 3px; border-radius: 4px; }
+  .mes-num b:hover { background: #eef4ff; color: var(--azul-med); }
+  .mes-dia.hoje .mes-num b { color: var(--azul-med); }
+  .mes-num button { border: none; background: none; color: var(--texto-sec); cursor: pointer; font-size: 14px; line-height: 1; opacity: 0; }
+  .mes-dia:hover .mes-num button { opacity: 1; }
+  .mes-item { font-size: 11px; background: #f4f7fb; border-left: 3px solid var(--azul-med); border-radius: 4px; padding: 1px 5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mes-item:hover { filter: brightness(.95); }
+  .mes-item.st-realizado { opacity: .7; }
+  .mes-item.st-faltou { text-decoration: line-through; opacity: .6; }
+  .mes-mais { font-size: 11px; color: var(--azul-med); cursor: pointer; padding-left: 4px; }
+  .bq-lista { display: flex; flex-direction: column; gap: 6px; }
+  .bq-linha { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--cinza-bd); border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .bq-linha:hover { background: var(--cinza-bg); }
+  .bq-linha small { color: var(--texto-sec); margin-left: auto; }
+  @media (max-width: 700px) { .mes-dia { min-height: 70px; } .mes-item { font-size: 10px; } }
   @media (max-width: 1200px) { .sem-grid { grid-template-columns: repeat(4, 1fr); } .hoje-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -4822,13 +4853,43 @@ async function renderJanelaHoje() {
 }
 function irPara(view) { const el = document.querySelector(`.sidebar-item[data-view="${view}"]`); if (el) el.click(); }
 
+// ── Agenda fechada (viagem, férias...) · cores por pessoa
+let bloqueios = [], agVoltarMes = false, mesAg = null;
+const CORES_EXTRA = [['#7c3aed', '#ede9fe'], ['#c2410c', '#ffedd5'], ['#be185d', '#fce7f3'], ['#0e7490', '#cffafe']];
+function corPessoa(id, nome) {
+  const n = String(nome || (perfis.find(p => p.id === id) || {}).nome || '').toLowerCase();
+  if (/\balan\b/.test(n)) return { cor: '#15803d', fundo: '#dcfce7' };
+  if (/\b(bia|beatriz)\b/.test(n)) return { cor: '#1d4ed8', fundo: '#dbeafe' };
+  const outros = perfis.filter(p => !/\b(alan|bia|beatriz)\b/i.test(p.nome || ''));
+  const [cor, fundo] = CORES_EXTRA[Math.max(0, outros.findIndex(p => p.id === id)) % CORES_EXTRA.length];
+  return { cor, fundo };
+}
+async function carregarBloqueios(de, ate) {
+  try { bloqueios = await api('GET', 'agenda_bloqueios', null, `?inicio=lte.${ate}&fim=gte.${de}&order=inicio.asc`); }
+  catch (e) { bloqueios = []; }
+  return bloqueios;
+}
+function bloqueiosDoDia(d) {
+  const eu = sessao.user.id;
+  return bloqueios.filter(b => b.inicio <= d && b.fim >= d && (agFiltro !== 'meus' || b.pessoa_id === eu));
+}
+function faixaBloqueio(b, curta) {
+  const c = corPessoa(b.pessoa_id, b.pessoa_nome);
+  return `<div class="ag-bloq ${curta ? 'curta' : ''}" style="background:${c.fundo};border-color:${c.cor};color:${c.cor}" onclick="event.stopPropagation();abrirBloqueio('${b.id}')" title="Agenda fechada · ${esc(b.pessoa_nome || '')}${b.motivo ? ' · ' + esc(b.motivo) : ''} · ${fmtData(b.inicio)} a ${fmtData(b.fim)}">
+    <b>${esc(primeiroNome(b.pessoa_nome))}</b>${curta ? ' · fechada' : ' · agenda fechada'}${b.motivo && !curta ? `<small>${esc(b.motivo)}</small>` : ''}</div>`;
+}
+function legendaPessoas() {
+  return `<div class="ag-legenda">${perfis.map(p => { const c = corPessoa(p.id, p.nome); return `<span><i style="background:${c.cor}"></i>${esc(primeiroNome(p.nome))}</span>`; }).join('')}<span class="dica">cor = agenda fechada</span></div>`;
+}
+function fundoDia(bs) { return bs.length ? `style="background:${corPessoa(bs[0].pessoa_id, bs[0].pessoa_nome).fundo}55"` : ''; }
+
 // ── Agenda semanal
 async function renderAtendimentos() {
   const area = document.getElementById('content-area');
   if (!semanaAg) semanaAg = inicioSemana(hojeISO());
   area.innerHTML = carregandoHtml();
   const fim = somaDias(semanaAg, 6);
-  try { await carregarAtendimentos(semanaAg, fim); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar a agenda</h3></div>'; return; }
+  try { await Promise.all([carregarAtendimentos(semanaAg, fim), carregarBloqueios(semanaAg, fim)]); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar a agenda</h3></div>'; return; }
   if (viewAtual !== 'atendimentos') return;
   const eu = sessao.user.id;
   const lista = agFiltro === 'meus' ? atendimentos.filter(a => a.responsavel_id === eu) : atendimentos;
@@ -4838,21 +4899,26 @@ async function renderAtendimentos() {
   area.innerHTML = `
     <div class="section-header" style="align-items:center">
       <div><div class="section-title">Agenda de atendimentos</div>
-        <div class="section-sub">${d1.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} a ${d7.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })} · ${lista.filter(a => a.status !== 'cancelado').length} atendimento(s)</div></div>
+        <div class="section-sub">${d1.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} a ${d7.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })} · ${lista.filter(a => a.status !== 'cancelado').length} atendimento(s)</div>
+        ${legendaPessoas()}</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="mes-nav"><button class="seta" onclick="semanaAg=somaDias(semanaAg,-7);renderAtendimentos()">‹</button>
           <button class="btn btn-sm btn-outline" onclick="semanaAg=inicioSemana(hojeISO());renderAtendimentos()">Esta semana</button>
           <button class="seta" onclick="semanaAg=somaDias(semanaAg,7);renderAtendimentos()">›</button></div>
+        <button class="btn btn-sm btn-outline" onclick="abrirMesAgenda(semanaAg)">Ver o mês</button>
         <select onchange="agFiltro=this.value;renderAtendimentos()" style="padding:7px 10px;border:1px solid #d5dce6;border-radius:8px;font-family:Inter,sans-serif">
           <option value="todos" ${agFiltro === 'todos' ? 'selected' : ''}>Toda a equipe</option><option value="meus" ${agFiltro === 'meus' ? 'selected' : ''}>Só os meus</option></select>
+        <button class="btn btn-sm btn-outline" onclick="abrirBloqueio(null)">Fechar agenda</button>
         <button class="btn btn-ouro" onclick="abrirAtendimento(null)">+ Agendar atendimento</button>
       </div>
     </div>
     <div class="sem-grid">${dias.map((d, i) => {
       const doDia = lista.filter(a => a.data === d);
+      const bs = bloqueiosDoDia(d);
       const dt = new Date(d + 'T12:00:00');
-      return `<div class="sem-dia ${d === hoje ? 'hoje' : ''} ${i > 4 ? 'fds' : ''}">
+      return `<div class="sem-dia ${d === hoje ? 'hoje' : ''} ${i > 4 ? 'fds' : ''}" ${fundoDia(bs)}>
         <div class="sem-cab" onclick="abrirAtendimento(null, {data:'${d}'})" title="Agendar neste dia"><span>${DIAS_SEMANA[dt.getDay()]}</span><b>${dt.getDate()}</b></div>
+        ${bs.map(b => faixaBloqueio(b)).join('')}
         ${doDia.map(a => `<div class="sem-item st-${a.status}" onclick="abrirAtendimento('${a.id}')">
           <div class="h">${hhmm(a.hora)} <span>${esc(primeiroNome(a.responsavel_nome))}</span></div>
           <div class="c">${esc(a.cliente)}</div><div class="t">${esc(a.tipo)}${a.modalidade && a.modalidade !== 'Presencial' ? ' · ' + esc(a.modalidade) : ''}</div></div>`).join('')}
@@ -4861,9 +4927,130 @@ async function renderAtendimentos() {
     }).join('')}</div>`;
 }
 
-function abrirAtendimento(id, pre) {
+// ── Visão do mês em janela
+async function abrirMesAgenda(base) {
+  if (base) mesAg = base.slice(0, 7) + '-01';
+  if (!mesAg) mesAg = hojeISO().slice(0, 7) + '-01';
+  const ini = inicioSemana(mesAg);
+  const d0 = new Date(mesAg + 'T12:00:00');
+  const ultimo = isoDe(new Date(d0.getFullYear(), d0.getMonth() + 1, 0, 12));
+  const semanas = Math.ceil((((new Date(ultimo + 'T12:00:00') - new Date(ini + 'T12:00:00')) / 864e5) + 1) / 7);
+  const fim = somaDias(ini, semanas * 7 - 1);
+  let doMes = [];
+  try { [doMes] = await Promise.all([api('GET', 'atendimentos', null, `?data=gte.${ini}&data=lte.${fim}&status=neq.cancelado&order=data.asc,hora.asc`), carregarBloqueios(ini, fim)]); }
+  catch (e) { toast('Erro ao carregar o mês.', 'erro'); return; }
+  doMes.forEach(a => { if (!atendimentos.some(x => x.id === a.id)) atendimentos.push(a); });
+  const eu = sessao.user.id;
+  if (agFiltro === 'meus') doMes = doMes.filter(a => a.responsavel_id === eu);
+  const hoje = hojeISO(), mes = mesAg.slice(0, 7);
+  const titulo = (s => s[0].toUpperCase() + s.slice(1))(d0.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+  const celulas = Array.from({ length: semanas * 7 }, (_, i) => {
+    const d = somaDias(ini, i);
+    const doDia = doMes.filter(a => a.data === d);
+    const bs = bloqueiosDoDia(d);
+    return `<div class="mes-dia ${d.slice(0, 7) !== mes ? 'fora' : ''} ${d === hoje ? 'hoje' : ''} ${i % 7 > 4 ? 'fds' : ''}" ${fundoDia(bs)}>
+      <div class="mes-num"><b onclick="fecharModal();semanaAg=inicioSemana('${d}');irParaAgendaSemana()" title="Ver esta semana">${Number(d.slice(8))}</b>
+        <button onclick="agVoltarMes=true;abrirAtendimento(null, {data:'${d}'}, true)" title="Agendar neste dia">+</button></div>
+      ${bs.map(b => faixaBloqueio(b, true)).join('')}
+      ${doDia.slice(0, 3).map(a => `<div class="mes-item st-${a.status}" style="border-left-color:${corPessoa(a.responsavel_id, a.responsavel_nome).cor}" onclick="abrirAtendimento('${a.id}', null, true)" title="${esc(a.cliente)} · ${esc(a.responsavel_nome || '')}">${hhmm(a.hora)} ${esc(primeiroNome(a.cliente))}</div>`).join('')}
+      ${doDia.length > 3 ? `<div class="mes-mais" onclick="fecharModal();semanaAg=inicioSemana('${d}');irParaAgendaSemana()">+ ${doDia.length - 3} outros</div>` : ''}
+    </div>`;
+  }).join('');
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal modal-mes">
+        <div class="modal-header"><div><h2>${titulo}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${doMes.length} atendimento(s)${agFiltro === 'meus' ? ' · só os meus' : ' · toda a equipe'}</div></div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn-fechar" onclick="mesAg=somaDias(mesAg,-1).slice(0,7)+'-01';abrirMesAgenda()" title="Mês anterior">‹</button>
+            <button class="btn-fechar" style="width:auto;padding:0 10px;font-size:12px" onclick="mesAg=null;abrirMesAgenda()">Hoje</button>
+            <button class="btn-fechar" onclick="mesAg=somaDias(mesAg,32).slice(0,7)+'-01';abrirMesAgenda()" title="Próximo mês">›</button>
+            <button class="btn-fechar" onclick="fecharModal()">✕</button></div></div>
+        <div class="modal-body" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            ${legendaPessoas()}
+            <button class="btn btn-sm btn-outline" onclick="agVoltarMes=true;abrirBloqueio(null)">Fechar agenda</button></div>
+          <div class="mes-grid">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(n => `<div class="mes-sem">${n}</div>`).join('')}${celulas}</div>
+        </div></div></div>`);
+}
+function irParaAgendaSemana() { if (viewAtual === 'atendimentos') renderAtendimentos(); else irPara('atendimentos'); }
+function voltarDepois_() {
+  const voltar = agVoltarMes; agVoltarMes = false;
+  if (voltar) abrirMesAgenda();
+  if (viewAtual === 'atendimentos') renderAtendimentos();
+}
+
+// ── Fechar a agenda de alguém por um período
+async function abrirBloqueio(id, pre) {
+  let b = id ? bloqueios.find(x => x.id === id) : null;
+  if (id && !b) { try { b = (await api('GET', 'agenda_bloqueios', null, `?id=eq.${id}`))[0]; } catch (e) {} if (!b) return; }
+  if (!b) b = Object.assign({ pessoa_id: sessao.user.id, inicio: hojeISO(), fim: hojeISO(), motivo: '' }, pre || {});
+  let proximos = [];
+  if (!id) { try { proximos = await api('GET', 'agenda_bloqueios', null, `?fim=gte.${hojeISO()}&order=inicio.asc`); } catch (e) {} }
+  const voltaMes = agVoltarMes;
+  fecharModal();
+  agVoltarMes = voltaMes;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:620px">
+        <div class="modal-header"><div><h2>${id ? 'Agenda fechada' : 'Fechar agenda'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Viagem, férias, compromisso fora: ninguém marca atendimento sem ser avisado</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-row-3">
+            <div class="form-group"><label>De quem</label><select id="bq-pessoa">${perfis.map(p => `<option value="${p.id}" ${b.pessoa_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
+            <div class="form-group"><label>De *</label><input type="date" id="bq-ini" value="${esc(b.inicio)}" onchange="const f=document.getElementById('bq-fim');if(f.value<this.value)f.value=this.value"></div>
+            <div class="form-group"><label>Até *</label><input type="date" id="bq-fim" value="${esc(b.fim)}"></div>
+          </div>
+          <div class="form-group"><label>Motivo</label><input type="text" id="bq-motivo" value="${esc(b.motivo)}" placeholder="Ex.: viagem a São Paulo"></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <div>${id ? `<button class="btn btn-sm btn-danger" onclick="excluirBloqueio('${id}')">Reabrir agenda</button>` : ''}</div>
+            <button class="btn btn-sm btn-ouro" onclick="salvarBloqueio(${id ? `'${id}'` : 'null'})">${id ? 'Salvar' : 'Fechar agenda'}</button>
+          </div>
+          ${!id && proximos.length ? `<div class="form-section-title">Agendas já fechadas</div>
+            <div class="bq-lista">${proximos.map(x => { const c = corPessoa(x.pessoa_id, x.pessoa_nome); return `<div class="bq-linha" onclick="abrirBloqueio('${x.id}')">
+              <i style="background:${c.cor}"></i><b>${esc(primeiroNome(x.pessoa_nome))}</b>
+              <span>${x.inicio === x.fim ? fmtData(x.inicio) : fmtData(x.inicio) + ' a ' + fmtData(x.fim)}</span><small>${esc(x.motivo || '')}</small></div>`; }).join('')}</div>` : ''}
+        </div></div></div>`);
+}
+async function salvarBloqueio(id) {
+  const v = k => document.getElementById(k).value.trim();
+  const p = perfis.find(x => x.id === v('bq-pessoa'));
+  const body = { pessoa_id: v('bq-pessoa'), pessoa_nome: p ? p.nome : null, inicio: v('bq-ini'), fim: v('bq-fim'), motivo: v('bq-motivo') || null, updated_at: new Date().toISOString() };
+  if (!body.inicio || !body.fim) { toast('Informe o período.', 'erro'); return; }
+  if (body.fim < body.inicio) { toast('A data final é antes da inicial.', 'erro'); return; }
+  try {
+    if (id) await api('PATCH', 'agenda_bloqueios', body, `?id=eq.${id}`);
+    else { body.criado_por_nome = usuarioLogado.nome; await api('POST', 'agenda_bloqueios', body); }
+  } catch (e) {
+    toast(/agenda_bloqueios/.test(String(e.message)) ? 'Falta criar a tabela da agenda fechada no Supabase (arquivo 15_agenda_bloqueios.sql).' : 'Erro ao fechar a agenda.', 'erro');
+    return;
+  }
+  let marcados = [];
+  try { marcados = await api('GET', 'atendimentos', null, `?responsavel_id=eq.${body.pessoa_id}&data=gte.${body.inicio}&data=lte.${body.fim}&status=eq.agendado&select=id`); } catch (e) {}
+  fecharModal();
+  toast(marcados.length ? `Agenda fechada. Atenção: ${primeiroNome(body.pessoa_nome)} já tem ${marcados.length} atendimento(s) marcado(s) nesse período.` : `Agenda de ${primeiroNome(body.pessoa_nome)} fechada de ${fmtData(body.inicio)} a ${fmtData(body.fim)}.`, marcados.length ? 'erro' : 'ok');
+  voltarDepois_();
+}
+async function excluirBloqueio(id) {
+  if (!confirm('Reabrir a agenda nesse período?')) return;
+  try { await api('DELETE', 'agenda_bloqueios', null, `?id=eq.${id}`); fecharModal(); toast('Agenda reaberta.', 'ok'); voltarDepois_(); }
+  catch (e) { toast('Erro ao reabrir a agenda.', 'erro'); }
+}
+// avisa antes de marcar para quem está com a agenda fechada
+async function agendaFechadaOk(pessoaId, data) {
+  let bs = [];
+  try { bs = await api('GET', 'agenda_bloqueios', null, `?pessoa_id=eq.${pessoaId}&inicio=lte.${data}&fim=gte.${data}`); } catch (e) { return true; }
+  if (!bs.length) return true;
+  const b = bs[0];
+  return confirm(`A agenda de ${primeiroNome(b.pessoa_nome)} está fechada em ${fmtData(data)}${b.motivo ? ' (' + b.motivo + ')' : ''}.\n\nAgendar mesmo assim?`);
+}
+
+function abrirAtendimento(id, pre, deMes) {
+  agVoltarMes = !!deMes;
   const a = id ? atendimentos.find(x => x.id === id) : Object.assign({ data: hojeISO(), hora: '', duracao_min: 60, tipo: 'Consulta', modalidade: 'Presencial', status: 'agendado', responsavel_id: sessao.user.id }, pre || {});
-  if (id && !a) { api('GET', 'atendimentos', null, `?id=eq.${id}`).then(r => { if (r[0]) { atendimentos.push(r[0]); abrirAtendimento(id); } }); return; }
+  if (id && !a) { api('GET', 'atendimentos', null, `?id=eq.${id}`).then(r => { if (r[0]) { atendimentos.push(r[0]); abrirAtendimento(id, null, deMes); } }); return; }
   fecharModal();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
@@ -4909,20 +5096,23 @@ async function salvarAtendimento(id, depois) {
   };
   if (id) body.status = depois === 'proposta' ? 'realizado' : v('at-status') || 'agendado';
   if (!body.data || !body.hora || !body.cliente) { toast('Informe data, hora e cliente.', 'erro'); return; }
+  const antes = id ? atendimentos.find(x => x.id === id) : null;
+  const mudou = !antes || antes.data !== body.data || antes.responsavel_id !== body.responsavel_id;
+  if (mudou && (!id || body.status === 'agendado') && !(await agendaFechadaOk(body.responsavel_id, body.data))) return;
   try {
     let reg;
     if (id) reg = (await api('PATCH', 'atendimentos', body, `?id=eq.${id}`))[0];
     else { body.criado_por_nome = usuarioLogado.nome; body.status = 'agendado'; reg = (await api('POST', 'atendimentos', body))[0]; }
     fecharModal();
     toast(id ? 'Atendimento salvo.' : 'Atendimento agendado! Em instantes aparece também na agenda do Google.', 'ok');
-    if (depois === 'proposta') { abrirProposta(null, { cliente: reg.cliente, cliente_id: reg.cliente_id, atendimento_id: reg.id, servico: reg.assunto || '' }); }
-    if (viewAtual === 'atendimentos') renderAtendimentos();
+    if (depois === 'proposta') { agVoltarMes = false; abrirProposta(null, { cliente: reg.cliente, cliente_id: reg.cliente_id, atendimento_id: reg.id, servico: reg.assunto || '' }); }
+    voltarDepois_();
     if (viewAtual === 'painel') renderJanelaHoje();
   } catch (e) { toast('Erro ao salvar o atendimento.', 'erro'); }
 }
 async function excluirAtendimento(id) {
   if (!confirm('Excluir este atendimento?')) return;
-  try { await api('PATCH', 'atendimentos', { status: 'cancelado' }, `?id=eq.${id}`); await api('DELETE', 'atendimentos', null, `?id=eq.${id}`); fecharModal(); toast('Atendimento excluído.', 'ok'); if (viewAtual === 'atendimentos') renderAtendimentos(); if (viewAtual === 'painel') renderJanelaHoje(); }
+  try { await api('PATCH', 'atendimentos', { status: 'cancelado' }, `?id=eq.${id}`); await api('DELETE', 'atendimentos', null, `?id=eq.${id}`); fecharModal(); toast('Atendimento excluído.', 'ok'); voltarDepois_(); if (viewAtual === 'painel') renderJanelaHoje(); }
   catch (e) { toast('Erro ao excluir.', 'erro'); }
 }
 
@@ -5210,11 +5400,11 @@ async function baixarCopiaProposta(id) {
 // ── Cópia de segurança completa para uma pasta do computador (OneDrive) — plano B
 const TABELAS_COPIA = ['processos', 'etapas', 'andamentos', 'perfis', 'clientes', 'processos_judiciais', 'prazos', 'orientacoes', 'tarefas',
   'tarefa_comentarios', 'atendimentos', 'boletos', 'propostas', 'pastas_onedrive', 'mensagens', 'contratos', 'recebimentos', 'despesas',
-  'lancamentos', 'saldo_conta'];
+  'lancamentos', 'saldo_conta', 'agenda_bloqueios'];
 const NOMES_COPIA = { processos: 'Extrajudiciais', etapas: 'Etapas', andamentos: 'Andamentos', perfis: 'Usuários', clientes: 'Clientes',
   processos_judiciais: 'Judiciais', prazos: 'Prazos', orientacoes: 'Orientações', tarefas: 'Tarefas', tarefa_comentarios: 'Coment. tarefas',
   atendimentos: 'Atendimentos', boletos: 'Boletos e guias', propostas: 'Propostas', pastas_onedrive: 'Pastas OneDrive', mensagens: 'Chat',
-  contratos: 'Contratos', recebimentos: 'Recebimentos', despesas: 'Despesas', lancamentos: 'Contas', saldo_conta: 'Saldo em conta' };
+  contratos: 'Contratos', recebimentos: 'Recebimentos', despesas: 'Despesas', lancamentos: 'Contas', saldo_conta: 'Saldo em conta', agenda_bloqueios: 'Agenda fechada' };
 const COPIA_KEY = 'ce_ultima_copia';
 function idbCfg_(modo, chave, valor) {
   return new Promise((ok, falha) => {
@@ -5264,7 +5454,7 @@ async function fazerCopiaSeguranca(trocarPasta) {
   try {
     status('Lendo os dados do sistema...');
     const dados = { gerado_em: new Date().toISOString(), sistema: 'Controle Extrajudicial', tabelas: {} };
-    for (const t of TABELAS_COPIA) { status(`Lendo ${NOMES_COPIA[t] || t}...`); dados.tabelas[t] = await buscarTabela_(t); }
+    for (const t of TABELAS_COPIA) { status(`Lendo ${NOMES_COPIA[t] || t}...`); dados.tabelas[t] = t === 'agenda_bloqueios' ? await buscarTabela_(t).catch(() => []) : await buscarTabela_(t); }
     status('Montando o Excel...');
     await carregarXlsx_();
     const wb = XLSX.utils.book_new();
