@@ -1,9 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 19 · 2026-12-07 propostas-no-computador -->
+<!-- versão 20 · 2026-12-08 seguranca -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -103,6 +106,15 @@
   .btn-verde { background: var(--verde-bg); color: var(--verde); border: 1px solid #6ee7b7; }
   .btn-verde:hover { background: #d1fae5; }
 
+  .seg-card { background: var(--branco); border: 1px solid var(--cinza-bd); border-left: 4px solid #2f9e6b; border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; max-width: 720px; }
+  .seg-card.alerta { border-left-color: #d98a1c; }
+  .seg-card p { font-size: 13.5px; line-height: 1.55; margin: 6px 0 10px; color: var(--texto-sec); }
+  .seg-tit { font-size: 15px; }
+  .seg-passos { font-size: 13.5px; line-height: 1.7; padding-left: 20px; margin: 12px 0; }
+  .seg-qr img { width: 190px; height: 190px; background: #fff; padding: 8px; border: 1px solid var(--cinza-bd); border-radius: 8px; }
+  .seg-chave { font-size: 12.5px; color: var(--texto-sec); margin-top: 8px; word-break: break-all; }
+  .aviso-mfa { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #fff6e6; border-bottom: 1px solid #f0d49a; padding: 8px 18px; font-size: 13px; }
+  .aviso-mfa span { flex: 1; }
   #erro-login { color: var(--vermelho); font-size: 13px; text-align: center; margin-top: 12px; display: none; }
 
   /* ── APP ────────────────────────────────────────────── */
@@ -750,6 +762,7 @@
       <div class="login-divider"></div>
       <p>Controle de processos judiciais e extrajudiciais</p>
     </div>
+    <div id="login-passo-senha">
     <div class="form-group">
       <label>E-mail</label>
       <input type="email" id="login-email" placeholder="seu@email.com" autocomplete="username">
@@ -759,6 +772,15 @@
       <input type="password" id="login-senha" placeholder="••••••••" autocomplete="current-password">
     </div>
     <button class="btn btn-primary" onclick="fazerLogin()">Entrar</button>
+    </div>
+    <div id="login-passo-codigo" style="display:none">
+      <div class="form-group">
+        <label>Código do aplicativo autenticador</label>
+        <input type="text" id="login-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="font-size:20px;letter-spacing:6px;text-align:center">
+      </div>
+      <button class="btn btn-primary" onclick="enviarCodigoLogin()">Confirmar</button>
+      <button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="cancelarCodigoLogin()">Voltar</button>
+    </div>
     <div id="erro-login">E-mail ou senha incorretos.</div>
   </div>
   <div class="login-rodape">Acesso restrito à equipe do escritório</div>
@@ -797,6 +819,9 @@
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="propostas">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span> Propostas
+        </div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="seguranca">
+          <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span> Segurança da conta
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="tarefas">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span> Tarefas
@@ -1302,10 +1327,164 @@ let processos = [];
 let viewAtual = 'painel';
 let tipoFiltro = null;
 
+
+// ══════════════════════════════════════════════════════════════════
+// SEGURANÇA — verificação em duas etapas (app autenticador) e saída por inatividade
+// ══════════════════════════════════════════════════════════════════
+const INATIVIDADE_MIN = 30;
+const ATIVO_KEY = 'ce_ultimo_uso';
+let mfaFatorPendente = null;
+
+function jwtNivel(token) {
+  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch (e) { return 'aal1'; }
+}
+async function authReq(method, caminho, body) {
+  const res = await fetch(`${SUPA_URL}/auth/v1/${caminho}`, {
+    method, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${sessao.access_token}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : null,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.msg || data.error_description || data.message || 'Falha'); e.status = res.status; throw e; }
+  return data;
+}
+async function fatoresVerificados() {
+  const u = await authReq('GET', 'user');
+  sessao.user = u; gravarSessao(sessao);
+  return (u.factors || []).filter(f => f.factor_type === 'totp' && f.status === 'verified');
+}
+function gravarSessaoDeResposta(data) {
+  gravarSessao({
+    access_token: data.access_token, refresh_token: data.refresh_token,
+    expires_at: Date.now() + ((data.expires_in || 3600) - 60) * 1000, user: data.user || (sessao && sessao.user),
+  });
+}
+async function confirmarCodigo(fatorId, codigo) {
+  const ch = await authReq('POST', `factors/${fatorId}/challenge`);
+  const data = await authReq('POST', `factors/${fatorId}/verify`, { challenge_id: ch.id, code: codigo });
+  gravarSessaoDeResposta(data);
+}
+// Depois da senha: pede o código se a pessoa já ativou a verificação em duas etapas
+async function etapaMfa() {
+  if (jwtNivel(sessao.access_token) === 'aal2') return true;
+  const fs = await fatoresVerificados();
+  if (!fs.length) return true;
+  mfaFatorPendente = fs[0].id;
+  mostrarPassoCodigo(true);
+  return false;
+}
+function mostrarPassoCodigo(sim) {
+  document.getElementById('login-passo-senha').style.display = sim ? 'none' : 'block';
+  document.getElementById('login-passo-codigo').style.display = sim ? 'block' : 'none';
+  if (sim) setTimeout(() => document.getElementById('login-codigo').focus(), 50);
+}
+async function enviarCodigoLogin() {
+  const cod = document.getElementById('login-codigo').value.replace(/\D/g, '');
+  document.getElementById('erro-login').style.display = 'none';
+  if (cod.length !== 6) { erroLogin('Digite os 6 números do aplicativo autenticador.'); return; }
+  try { await confirmarCodigo(mfaFatorPendente, cod); }
+  catch (e) { erroLogin('Código incorreto ou vencido. Confira o aplicativo e tente de novo.'); document.getElementById('login-codigo').value = ''; return; }
+  document.getElementById('login-codigo').value = '';
+  mfaFatorPendente = null;
+  mostrarPassoCodigo(false);
+  marcarUso();
+  await entrarNoSistema();
+}
+function cancelarCodigoLogin() {
+  mfaFatorPendente = null;
+  gravarSessao(null);
+  mostrarPassoCodigo(false);
+}
+
+// Tela "Segurança da conta"
+async function renderSeguranca() {
+  const area = document.getElementById('content-area');
+  area.innerHTML = '<div class="loading"><span class="spinner"></span> Carregando...</div>';
+  let fs = [];
+  try { fs = await fatoresVerificados(); } catch (e) {}
+  const ativo = fs.length > 0;
+  area.innerHTML = `
+    <div class="section-header"><div><div class="section-title">Segurança da conta</div>
+      <div class="section-sub">Proteções do seu acesso ao sistema</div></div></div>
+    <div class="seg-card ${ativo ? 'ok' : 'alerta'}">
+      <div class="seg-tit">Verificação em duas etapas: <b>${ativo ? 'ativada' : 'desativada'}</b></div>
+      <p>${ativo
+        ? 'Além da senha, o sistema pede o código de 6 números do aplicativo autenticador do seu celular. Mesmo que alguém descubra a sua senha, não consegue entrar nem ver os dados.'
+        : 'Hoje basta a senha para entrar. Ative para que o sistema peça também um código do aplicativo autenticador do celular (Google Authenticator ou Microsoft Authenticator).'}</p>
+      ${ativo ? '' : '<button class="btn btn-ouro" onclick="iniciarAtivacaoMfa()">Ativar agora</button>'}
+      <div id="seg-ativacao"></div>
+    </div>
+    <div class="seg-card ok">
+      <div class="seg-tit">Saída automática</div>
+      <p>Depois de ${INATIVIDADE_MIN} minutos sem uso, o sistema encerra a sessão sozinho neste aparelho.</p>
+    </div>`;
+}
+let mfaNovo = null;
+async function iniciarAtivacaoMfa() {
+  const box = document.getElementById('seg-ativacao');
+  box.innerHTML = '<div class="loading"><span class="spinner"></span></div>';
+  try {
+    // remove tentativas antigas não concluídas
+    const u = await authReq('GET', 'user');
+    for (const f of (u.factors || []).filter(f => f.status !== 'verified')) { try { await authReq('DELETE', `factors/${f.id}`); } catch (e) {} }
+    mfaNovo = await authReq('POST', 'factors', { factor_type: 'totp', friendly_name: 'Celular ' + new Date().toLocaleDateString('pt-BR') });
+  } catch (e) { box.innerHTML = `<p class="vazio">Não foi possível iniciar: ${esc(e.message)}</p>`; return; }
+  const qr = mfaNovo.totp && mfaNovo.totp.qr_code || '';
+  box.innerHTML = `
+    <ol class="seg-passos">
+      <li>No celular, abra o <b>Google Authenticator</b> ou o <b>Microsoft Authenticator</b> (se não tiver, instale pela loja).</li>
+      <li>Toque em <b>+</b> e escolha <b>Ler código QR</b>. Aponte para o quadro abaixo.</li>
+      <li>Digite aqui os 6 números que aparecerem no aplicativo.</li>
+    </ol>
+    <div class="seg-qr">${qr ? `<img alt="Código QR" src="${qr.startsWith('data:') ? esc(qr) : 'data:image/svg+xml;utf-8,' + encodeURIComponent(qr)}">` : ''}</div>
+    <div class="seg-chave">Se não conseguir ler: escolha <b>Inserir chave</b> e digite <code>${esc(mfaNovo.totp && mfaNovo.totp.secret || '')}</code></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+      <input type="text" id="seg-codigo" inputmode="numeric" maxlength="6" placeholder="000000" style="max-width:140px;font-size:18px;letter-spacing:4px;text-align:center">
+      <button class="btn btn-ouro" onclick="concluirAtivacaoMfa()">Confirmar</button>
+    </div>`;
+}
+async function concluirAtivacaoMfa() {
+  const cod = (document.getElementById('seg-codigo').value || '').replace(/\D/g, '');
+  if (cod.length !== 6) { toast('Digite os 6 números do aplicativo.', 'erro'); return; }
+  try { await confirmarCodigo(mfaNovo.id, cod); }
+  catch (e) { toast('Código incorreto. Confira o aplicativo e tente de novo.', 'erro'); return; }
+  mfaNovo = null;
+  toast('Verificação em duas etapas ativada.', 'ok');
+  renderSeguranca();
+  const b = document.getElementById('aviso-mfa'); if (b) b.remove();
+}
+async function avisoMfaSeNecessario() {
+  try {
+    const fs = await fatoresVerificados();
+    if (fs.length || document.getElementById('aviso-mfa')) return;
+    const div = document.createElement('div');
+    div.id = 'aviso-mfa'; div.className = 'aviso-mfa';
+    div.innerHTML = `<span><b>Proteja seu acesso:</b> ative a verificação em duas etapas (código do celular além da senha).</span>
+      <button class="btn btn-sm btn-ouro" onclick="irPara('seguranca')">Ativar</button>
+      <button class="btn btn-sm btn-outline" onclick="this.parentElement.remove()">Depois</button>`;
+    document.getElementById('app').insertBefore(div, document.getElementById('app').children[1] || null);
+  } catch (e) {}
+}
+
+// Saída por inatividade
+function marcarUso() { try { localStorage.setItem(ATIVO_KEY, String(Date.now())); } catch (e) {} }
+function ultimoUso() { try { return Number(localStorage.getItem(ATIVO_KEY)) || 0; } catch (e) { return 0; } }
+let ultimoMarcado = 0;
+['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
+  if (!usuarioLogado) return;
+  const agora = Date.now();
+  if (agora - ultimoMarcado > 30000) { ultimoMarcado = agora; marcarUso(); }
+}, { passive: true }));
+setInterval(() => {
+  if (usuarioLogado && Date.now() - ultimoUso() > INATIVIDADE_MIN * 60000) {
+    fazerLogout().then(() => erroLogin('Sessão encerrada depois de ' + INATIVIDADE_MIN + ' minutos sem uso.'));
+  }
+}, 60000);
+
 // ══════════════════════════════════════════════════════════════════
 // LOGIN / LOGOUT
 // ══════════════════════════════════════════════════════════════════
 document.getElementById('login-senha').addEventListener('keydown', e => { if (e.key === 'Enter') fazerLogin(); });
+document.getElementById('login-codigo').addEventListener('keydown', e => { if (e.key === 'Enter') enviarCodigoLogin(); });
 
 let perfis = [];
 
@@ -1327,6 +1506,8 @@ async function fazerLogin() {
     return;
   }
   document.getElementById('login-senha').value = '';
+  marcarUso();
+  try { if (!(await etapaMfa())) return; } catch (e) { erroLogin('Erro de conexão. Tente novamente.'); gravarSessao(null); return; }
   await entrarNoSistema();
 }
 
@@ -1356,6 +1537,8 @@ async function entrarNoSistema() {
   Promise.all([carregarPrazos(), carregarJudiciais()]).then(atualizarBadgeAgenda).catch(() => {});
   carregarBoletos().catch(() => {});
   montarChat();
+  marcarUso();
+  avisoMfaSeNecessario();
 }
 
 async function fazerLogout() {
@@ -1378,6 +1561,7 @@ function sairDaTela() {
   document.getElementById('login-senha').value = '';
   document.getElementById('erro-login').style.display = 'none';
   document.getElementById('content-area').innerHTML = '';
+  mfaFatorPendente = null; mostrarPassoCodigo(false);
 }
 
 function sessaoExpirada() {
@@ -1390,7 +1574,12 @@ function sessaoExpirada() {
 (async () => {
   sessao = lerSessao();
   if (!sessao) return;
-  try { await tokenValido(); await entrarNoSistema(); } catch (e) { gravarSessao(null); }
+  if (Date.now() - ultimoUso() > INATIVIDADE_MIN * 60000) { gravarSessao(null); return; }
+  try {
+    await tokenValido();
+    if (!(await etapaMfa())) return;
+    await entrarNoSistema();
+  } catch (e) { gravarSessao(null); }
 })();
 
 // Atualiza o contador de e-mails a cada 5 minutos
@@ -1988,6 +2177,7 @@ function renderView() {
   if (viewAtual === 'agenda') return renderAgenda();
   if (viewAtual === 'atendimentos') return renderAtendimentos();
   if (viewAtual === 'propostas') return renderPropostas();
+  if (viewAtual === 'seguranca') return renderSeguranca();
   if (viewAtual === 'tarefas') return renderQuadro();
   if (viewAtual === 'clientes') return renderClientes();
   if (viewAtual === 'judiciais') return renderJudiciais();

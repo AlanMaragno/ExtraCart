@@ -1,6 +1,6 @@
 /**
  * CONTROLE EXTRAJUDICIAL — ROTINA AUTOMÁTICA (Google Apps Script)
- * Roda na conta alanmaragno.adv@gmail.com, sem custo.
+ * Roda na conta Google do escritório, sem custo.
  *
  *  - A cada 15 min: lê os e-mails novos, identifica o processo (protocolo, nº do
  *    processo ou matrícula), registra como andamento e avisa a equipe por e-mail.

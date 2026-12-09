@@ -8,13 +8,13 @@
 -- Alan — administrador (vê a aba Administrativo)
 insert into public.perfis (id, nome, email, papel)
 select id, 'Alan', email, 'admin' from auth.users
-where lower(email) = 'alanmaragno.adv@gmail.com'
+where lower(email) = 'seu@email.com'
 on conflict (id) do update set papel = 'admin', ativo = true;
 
 -- Bia — colaboradora (CONFIRA O E-MAIL DELA ANTES DE EXECUTAR)
 insert into public.perfis (id, nome, email, papel)
 select id, 'Beatriz', email, 'colaborador' from auth.users
-where lower(email) = 'beatriz@maragno.adv.br'
+where lower(email) = 'email-da-colaboradora@exemplo.com'
 on conflict (id) do update set papel = 'colaborador', ativo = true;
 
 -- Conferência: deve listar as duas pessoas
