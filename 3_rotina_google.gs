@@ -602,6 +602,45 @@ function backupDiario() {
     if (a.getName().indexOf('backup_') === 0 && a.getDateCreated().getTime() < limite) a.setTrashed(true);
   }
   console.log('Backup salvo: ' + nome);
+  try { copiaLegivel_(pasta, dados); } catch (e) { console.log('Cópia legível: ' + e.message); }
+}
+
+// Cópia legível: um arquivo por tabela (abre no Excel ou no Google Planilhas), refeita todo dia
+const NOMES_LEGIVEIS = {
+  processos: 'Processos extrajudiciais', etapas: 'Etapas dos processos', andamentos: 'Andamentos e anotações', perfis: 'Usuários',
+  contratos: 'Contratos de honorários', recebimentos: 'Recebimentos', despesas: 'Despesas', prazos: 'Prazos', orientacoes: 'Orientações',
+  clientes: 'Clientes', mensagens: 'Chat interno', lancamentos: 'Contas a pagar e receber', processos_judiciais: 'Processos judiciais',
+  tarefas: 'Tarefas', tarefa_comentarios: 'Comentários das tarefas', saldo_conta: 'Saldo em conta', pastas_onedrive: 'Pastas do OneDrive',
+  atendimentos: 'Agenda de atendimentos', boletos: 'Boletos e guias', propostas: 'Propostas de honorários',
+};
+function csvCampo_(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'object') v = JSON.stringify(v);
+  v = String(v);
+  return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function copiaLegivel_(pastaBackup, dados) {
+  const nomePasta = 'Cópia legível (atualizada todo dia)';
+  const it = pastaBackup.getFoldersByName(nomePasta);
+  const pasta = it.hasNext() ? it.next() : pastaBackup.createFolder(nomePasta);
+  const antigos = pasta.getFiles();
+  while (antigos.hasNext()) antigos.next().setTrashed(true);
+  const quando = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  TABELAS_BACKUP.forEach(t => {
+    const linhas = dados[t] || [];
+    const cols = [];
+    linhas.forEach(r => Object.keys(r).forEach(k => { if (cols.indexOf(k) < 0) cols.push(k); }));
+    const corpo = [cols.map(csvCampo_).join(';')].concat(linhas.map(r => cols.map(c => csvCampo_(r[c])).join(';'))).join('\r\n');
+    pasta.createFile((NOMES_LEGIVEIS[t] || t) + '.csv', '\uFEFF' + corpo, MimeType.CSV);
+  });
+  pasta.createFile('LEIA-ME.txt',
+    'Cópia de todos os dados do sistema Controle Extrajudicial, gerada em ' + quando + '.\r\n\r\n' +
+    'Cada arquivo .csv é uma tabela do sistema. Abra com o Excel ou com o Google Planilhas.\r\n' +
+    'As colunas são separadas por ponto e vírgula. Os campos "id" ligam as tabelas entre si: por exemplo, ' +
+    'o processo_id de um andamento é o id do processo em "Processos extrajudiciais".\r\n\r\n' +
+    'Na pasta acima ficam os backups completos (backup_AAAA-MM-DD.json) dos últimos ' + DIAS_GUARDAR_BACKUP + ' dias, ' +
+    'que servem para restaurar o sistema inteiro.\r\n', MimeType.PLAIN_TEXT);
+  console.log('Cópia legível atualizada (' + TABELAS_BACKUP.length + ' tabelas).');
 }
 
 // ─────────────────────────────────────────────────────────────────

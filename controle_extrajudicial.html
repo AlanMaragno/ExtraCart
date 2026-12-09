@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 20 · 2026-12-08 seguranca -->
+<!-- versão 21 · 2026-12-08 plano-b -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -1416,7 +1416,13 @@ async function renderSeguranca() {
     <div class="seg-card ok">
       <div class="seg-tit">Saída automática</div>
       <p>Depois de ${INATIVIDADE_MIN} minutos sem uso, o sistema encerra a sessão sozinho neste aparelho.</p>
-    </div>`;
+    </div>
+    ${usuarioLogado && usuarioLogado.papel === 'admin' ? `<div class="seg-card ${Date.now() - ultimaCopia() < 7 * 86400000 ? 'ok' : 'alerta'}">
+      <div class="seg-tit">Cópia de segurança (plano B)</div>
+      <p>Grava uma cópia completa de todos os dados em Excel (e em .json, para restaurar o sistema) numa pasta do seu computador. Escolha uma pasta do OneDrive: assim os dados ficam também na Microsoft, fora do Google e do servidor do sistema. Faça uma vez por semana.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ouro" onclick="fazerCopiaSeguranca()">Fazer cópia agora</button><button class="btn btn-outline" onclick="fazerCopiaSeguranca(true)">Escolher outra pasta</button></div>
+      <div id="copia-status" style="font-size:12.5px;color:var(--texto-sec);margin-top:8px">${ultimaCopia() ? 'Última cópia neste computador: ' + new Date(ultimaCopia()).toLocaleString('pt-BR') : 'Nenhuma cópia feita neste computador ainda.'}</div>
+    </div>` : ''}`;
 }
 let mfaNovo = null;
 async function iniciarAtivacaoMfa() {
@@ -1539,6 +1545,7 @@ async function entrarNoSistema() {
   montarChat();
   marcarUso();
   avisoMfaSeNecessario();
+  avisoCopiaSeNecessario();
 }
 
 async function fazerLogout() {
@@ -5161,6 +5168,103 @@ async function baixarCopiaProposta(id) {
     const blob = await montarDocx_(modelo, p, new Date(p.created_at));
     baixarBlob_(blob, (p.arquivo_nome ? p.arquivo_nome.split(' / ').pop() : nomeArquivo_('Proposta de honorários - ' + p.servico + ' - ' + p.cliente) + '.docx'));
   } catch (e) { toast('Não foi possível montar a cópia: ' + e.message, 'erro'); }
+}
+
+
+// ── Cópia de segurança completa para uma pasta do computador (OneDrive) — plano B
+const TABELAS_COPIA = ['processos', 'etapas', 'andamentos', 'perfis', 'clientes', 'processos_judiciais', 'prazos', 'orientacoes', 'tarefas',
+  'tarefa_comentarios', 'atendimentos', 'boletos', 'propostas', 'pastas_onedrive', 'mensagens', 'contratos', 'recebimentos', 'despesas',
+  'lancamentos', 'saldo_conta'];
+const NOMES_COPIA = { processos: 'Extrajudiciais', etapas: 'Etapas', andamentos: 'Andamentos', perfis: 'Usuários', clientes: 'Clientes',
+  processos_judiciais: 'Judiciais', prazos: 'Prazos', orientacoes: 'Orientações', tarefas: 'Tarefas', tarefa_comentarios: 'Coment. tarefas',
+  atendimentos: 'Atendimentos', boletos: 'Boletos e guias', propostas: 'Propostas', pastas_onedrive: 'Pastas OneDrive', mensagens: 'Chat',
+  contratos: 'Contratos', recebimentos: 'Recebimentos', despesas: 'Despesas', lancamentos: 'Contas', saldo_conta: 'Saldo em conta' };
+const COPIA_KEY = 'ce_ultima_copia';
+function idbCfg_(modo, chave, valor) {
+  return new Promise((ok, falha) => {
+    const req = indexedDB.open('extracart', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('cfg');
+    req.onerror = () => falha(req.error);
+    req.onsuccess = () => {
+      const st = req.result.transaction('cfg', modo === 'get' ? 'readonly' : 'readwrite').objectStore('cfg');
+      const r = modo === 'get' ? st.get(chave) : st.put(valor, chave);
+      r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error);
+    };
+  });
+}
+function ultimaCopia() { try { return Number(localStorage.getItem(COPIA_KEY)) || 0; } catch (e) { return 0; } }
+async function carregarXlsx_() {
+  if (window.XLSX) return;
+  await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = () => falha(new Error('Sem internet para carregar o gerador de Excel.')); document.head.appendChild(s); });
+}
+async function pastaCopia_(trocar) {
+  if (!temPastaLocal()) throw new Error('Este navegador não grava em pastas. Use o Chrome ou o Edge.');
+  let dir = trocar ? null : await idbCfg_('get', 'pastaCopia').catch(() => null);
+  if (dir) {
+    let perm = await dir.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') perm = await dir.requestPermission({ mode: 'readwrite' });
+    if (perm === 'granted') return dir;
+  }
+  try { dir = await window.showDirectoryPicker({ id: 'copia', mode: 'readwrite' }); } catch (e) { return null; }
+  await idbCfg_('put', 'pastaCopia', dir);
+  return dir;
+}
+async function buscarTabela_(t) {
+  const todos = [];
+  for (let off = 0; ; off += 1000) {
+    const lote = await api('GET', t, null, `?select=*&limit=1000&offset=${off}`);
+    todos.push(...lote);
+    if (lote.length < 1000) break;
+  }
+  return todos;
+}
+async function fazerCopiaSeguranca(trocarPasta) {
+  if (!usuarioLogado || usuarioLogado.papel !== 'admin') { toast('Só o administrador faz a cópia completa.', 'erro'); return; }
+  let dir;
+  try { dir = await pastaCopia_(trocarPasta); } catch (e) { toast(e.message, 'erro'); return; }
+  if (!dir) return;
+  const box = document.getElementById('copia-status');
+  const status = msg => { if (box) box.textContent = msg; };
+  try {
+    status('Lendo os dados do sistema...');
+    const dados = { gerado_em: new Date().toISOString(), sistema: 'Controle Extrajudicial', tabelas: {} };
+    for (const t of TABELAS_COPIA) { status(`Lendo ${NOMES_COPIA[t] || t}...`); dados.tabelas[t] = await buscarTabela_(t); }
+    status('Montando o Excel...');
+    await carregarXlsx_();
+    const wb = XLSX.utils.book_new();
+    const total = TABELAS_COPIA.reduce((n, t) => n + dados.tabelas[t].length, 0);
+    const capa = [['Cópia de segurança do sistema Controle Extrajudicial'], ['Gerada em', new Date().toLocaleString('pt-BR')], ['Total de registros', total], [],
+      ['Cada aba é uma tabela do sistema. Os campos "id" ligam as tabelas entre si (ex.: processo_id de um andamento = id do processo).'],
+      ['Textos com mais de 32 mil caracteres aparecem cortados no Excel; o arquivo .json salvo junto tem tudo completo.'], [], ['Aba', 'Registros']]
+      .concat(TABELAS_COPIA.map(t => [NOMES_COPIA[t] || t, dados.tabelas[t].length]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(capa), 'LEIA-ME');
+    for (const t of TABELAS_COPIA) {
+      const linhas = dados.tabelas[t].map(r => { const o = {}; for (const k in r) { let v = r[k]; if (v !== null && typeof v === 'object') v = JSON.stringify(v); if (typeof v === 'string' && v.length > 32000) v = v.slice(0, 32000) + ' [...cortado; ver o .json]'; o[k] = v; } return o; });
+      XLSX.utils.book_append_sheet(wb, linhas.length ? XLSX.utils.json_to_sheet(linhas) : XLSX.utils.aoa_to_sheet([['(sem registros)']]), (NOMES_COPIA[t] || t).slice(0, 31));
+    }
+    const dia = hojeISO();
+    const xlsx = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const json = new Blob([JSON.stringify(dados)], { type: 'application/json' });
+    status('Gravando na pasta...');
+    for (const [nome, blob] of [[`Cópia do sistema ${dia}.xlsx`, xlsx], [`Cópia do sistema ${dia}.json`, json]]) {
+      const fh = await dir.getFileHandle(nome, { create: true });
+      const w = await fh.createWritable(); await w.write(blob); await w.close();
+    }
+    try { localStorage.setItem(COPIA_KEY, String(Date.now())); } catch (e) {}
+    status(`Cópia de ${new Date().toLocaleString('pt-BR')} gravada na pasta "${dir.name}" (${total} registros).`);
+    toast('Cópia de segurança gravada.', 'ok');
+    const b = document.getElementById('aviso-copia'); if (b) b.remove();
+  } catch (e) { status('A cópia não foi concluída: ' + e.message); toast('A cópia não foi concluída.', 'erro'); }
+}
+function avisoCopiaSeNecessario() {
+  if (!usuarioLogado || usuarioLogado.papel !== 'admin' || document.getElementById('aviso-copia')) return;
+  if (Date.now() - ultimaCopia() < 7 * 86400000) return;
+  const div = document.createElement('div');
+  div.id = 'aviso-copia'; div.className = 'aviso-mfa';
+  div.innerHTML = `<span><b>Cópia de segurança semanal:</b> ${ultimaCopia() ? 'a última foi em ' + new Date(ultimaCopia()).toLocaleDateString('pt-BR') : 'ainda não foi feita neste computador'}. Leva menos de um minuto.</span>
+    <button class="btn btn-sm btn-ouro" onclick="fazerCopiaSeguranca()">Fazer agora</button>
+    <button class="btn btn-sm btn-outline" onclick="this.parentElement.remove()">Depois</button>`;
+  document.getElementById('app').insertBefore(div, document.getElementById('app').children[1] || null);
 }
 
 // ── Propostas de honorários
