@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 21 · 2026-12-08 plano-b -->
+<!-- versão 22 · 2026-12-08 crm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -115,6 +115,38 @@
   .seg-chave { font-size: 12.5px; color: var(--texto-sec); margin-top: 8px; word-break: break-all; }
   .aviso-mfa { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #fff6e6; border-bottom: 1px solid #f0d49a; padding: 8px 18px; font-size: 13px; }
   .aviso-mfa span { flex: 1; }
+  .sidebar .sidebar-section.sb-geral, .sidebar .sidebar-section.sb-restrito, .sidebar .sidebar-section.sb-tipos { margin: 0 10px 10px; padding: 8px 6px 6px; border-radius: 10px; }
+  .sidebar .sb-geral { background: #eef4fc; border: 1px solid #dbe7f7; }
+  .sidebar .sb-geral .sidebar-label { color: #2563a8; }
+  .sidebar .sb-restrito { background: #fdf5e6; border: 1px solid #f2dfb6; }
+  .sidebar .sb-restrito .sidebar-label { color: #9a6408; }
+  .sidebar .sb-restrito .sidebar-item .icon { color: #b98a2e; }
+  .sidebar .sb-restrito .sidebar-item.ativo { background: #fbe7c2; color: #7a4f05; box-shadow: inset 3px 0 0 #c98a14; }
+  .sidebar .sb-restrito .sidebar-item.ativo .icon { color: #7a4f05; }
+  .sidebar .sb-tipos { background: #f4f6f9; border: 1px solid #e6eaf0; }
+  .sidebar .sb-geral .sidebar-item:hover, .sidebar .sb-tipos .sidebar-item:hover { background: rgba(255,255,255,.75); }
+  .sidebar .sb-restrito .sidebar-item:hover { background: rgba(255,255,255,.7); }
+  .crm-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .crm-kpi { background: var(--branco); border: 1px solid var(--cinza-bd); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
+  .crm-kpi span { font-size: 11.5px; color: var(--texto-sec); }
+  .crm-kpi b { font-size: 22px; line-height: 1.25; }
+  .crm-kpi small { font-size: 12px; color: var(--texto-sec); }
+  .crm-kpi.ok b { color: #2f9e6b; } .crm-kpi.ruim b { color: #c0392b; } .crm-kpi.alerta { border-color: #f0c36d; background: #fff8e8; } .crm-kpi.alerta b { color: #b7791f; }
+  .crm-quadro { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+  .crm-col { background: #f3f5f8; border-radius: 10px; min-height: 360px; display: flex; flex-direction: column; }
+  .crm-col.sobre { outline: 2px dashed var(--azul-med); outline-offset: -2px; background: #eaf1fb; }
+  .crm-col-cab { border-top: 4px solid; border-radius: 10px 10px 0 0; padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .crm-col-cab b { font-size: 13px; } .crm-col-cab span { font-size: 11.5px; color: var(--texto-sec); }
+  .crm-cards { padding: 4px 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .crm-card { background: var(--branco); border: 1px solid var(--cinza-bd); border-radius: 8px; padding: 9px 11px; cursor: grab; font-size: 12.5px; box-shadow: 0 1px 2px rgba(10,30,60,.05); }
+  .crm-card:hover { border-color: #b9c7da; }
+  .crm-cli { font-weight: 600; font-size: 13px; } .crm-serv { color: var(--texto-sec); margin: 1px 0 5px; }
+  .crm-lin { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; }
+  .crm-dias, .crm-ret, .crm-tag { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #eef1f5; color: #52607a; }
+  .crm-ret.vencido { background: #fdecec; color: #b42318; font-weight: 600; }
+  .crm-tag { background: #f1ecfb; color: #5b3fa0; }
+  .crm-filtro { padding: 8px 10px; border: 1px solid var(--cinza-bd); border-radius: 8px; font-size: 13px; background: var(--branco); font-family: inherit; }
+  .crm-vazio { font-size: 12px; color: #9aa6b8; text-align: center; padding: 18px 6px; border: 1px dashed #d4dbe6; border-radius: 8px; }
   #erro-login { color: var(--vermelho); font-size: 13px; text-align: center; margin-top: 12px; display: none; }
 
   /* ── APP ────────────────────────────────────────────── */
@@ -800,7 +832,7 @@
   <div class="main-layout">
     <!-- Sidebar -->
     <aside class="sidebar">
-      <div class="sidebar-section">
+      <div class="sidebar-section sb-geral">
         <div class="sidebar-label">Visão Geral</div>
         <div class="sidebar-item ativo" onclick="mostrarPainel(this)" data-view="painel">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span> Painel Geral
@@ -842,13 +874,16 @@
           <span class="sidebar-badge" id="badge-emails">0</span>
         </div>
       </div>
-      <div class="sidebar-section" id="sidebar-admin" style="margin-top:12px;display:none">
+      <div class="sidebar-section sb-restrito" id="sidebar-admin" style="margin-top:12px;display:none">
         <div class="sidebar-label">Restrito</div>
+        <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="crm">
+          <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></span> CRM de propostas
+        </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="admin">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span> Administrativo
         </div>
       </div>
-      <div class="sidebar-section" style="margin-top:12px;">
+      <div class="sidebar-section sb-tipos" style="margin-top:12px;">
         <div class="sidebar-label">Extrajudicial por tipo</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Incorporação de Condomínio', this)"><span class="dot"></span> Incorporação</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Adjudicação Compulsória Extrajudicial', this)"><span class="dot"></span> Adjudicação Comp.</div>
@@ -2185,6 +2220,7 @@ function renderView() {
   if (viewAtual === 'atendimentos') return renderAtendimentos();
   if (viewAtual === 'propostas') return renderPropostas();
   if (viewAtual === 'seguranca') return renderSeguranca();
+  if (viewAtual === 'crm') return renderCrm();
   if (viewAtual === 'tarefas') return renderQuadro();
   if (viewAtual === 'clientes') return renderClientes();
   if (viewAtual === 'judiciais') return renderJudiciais();
@@ -5267,8 +5303,225 @@ function avisoCopiaSeNecessario() {
   document.getElementById('app').insertBefore(div, document.getElementById('app').children[1] || null);
 }
 
+
+// ══════════════════════════════════════════════════════════════════
+// CRM DE PROPOSTAS (restrito ao administrador)
+// ══════════════════════════════════════════════════════════════════
+const CRM_COLUNAS = [
+  { id: 'aenviar',    nome: 'A enviar',              st: ['gerar', 'gerando', 'gerada', 'erro'], cor: '#7a869a' },
+  { id: 'enviada',    nome: 'Enviada — aguardando',  st: ['enviada'],    cor: '#2563a8' },
+  { id: 'negociacao', nome: 'Em negociação',          st: ['negociacao'], cor: '#b7791f' },
+  { id: 'aceita',     nome: 'Fechada',                st: ['aceita'],     cor: '#2f9e6b' },
+  { id: 'recusada',   nome: 'Não fechada',            st: ['recusada'],   cor: '#c0392b' },
+];
+const CRM_STATUS_DESTINO = { aenviar: 'gerada', enviada: 'enviada', negociacao: 'negociacao', aceita: 'aceita', recusada: 'recusada' };
+let crmProps = [], crmPeriodo = '12m', crmBusca = '', crmArrastando = null;
+
+function crmValor(p) { return Number(p.status === 'aceita' && p.valor_fechado != null ? p.valor_fechado : p.honorarios_iniciais) || 0; }
+function crmDataRef(p) { return (p.enviada_em || (p.created_at || '').slice(0, 10)); }
+function crmDias(d) { return d ? Math.floor((new Date(hojeISO()) - new Date(d)) / 86400000) : null; }
+function crmNoPeriodo(p) {
+  if (crmPeriodo === 'todos') return true;
+  const ref = crmDataRef(p); if (!ref) return true;
+  const hoje = hojeISO();
+  if (crmPeriodo === 'ano') return ref.slice(0, 4) === hoje.slice(0, 4);
+  const lim = new Date(); lim.setFullYear(lim.getFullYear() - 1);
+  return ref >= lim.toISOString().slice(0, 10);
+}
+
+async function renderCrm() {
+  const area = document.getElementById('content-area');
+  if (!usuarioLogado || usuarioLogado.papel !== 'admin') { area.innerHTML = '<div class="empty-state"><h3>Área restrita ao administrador</h3></div>'; return; }
+  area.innerHTML = carregandoHtml();
+  try { crmProps = await api('GET', 'propostas', null, '?order=created_at.desc&limit=2000'); }
+  catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar as propostas</h3></div>'; return; }
+  if (viewAtual !== 'crm') return;
+  desenharCrm();
+}
+function desenharCrm() {
+  const area = document.getElementById('content-area');
+  const b = crmBusca.toLowerCase();
+  const lista = crmProps.filter(crmNoPeriodo).filter(p => !b || ((p.cliente || '') + ' ' + (p.servico || '')).toLowerCase().includes(b));
+  const por = id => lista.filter(p => CRM_COLUNAS.find(c => c.id === id).st.includes(p.status));
+  const soma = arr => arr.reduce((n, p) => n + crmValor(p), 0);
+  const abertas = por('enviada').concat(por('negociacao'));
+  const fechadas = por('aceita'), perdidas = por('recusada');
+  const decididas = fechadas.length + perdidas.length;
+  const taxa = decididas ? Math.round(fechadas.length / decididas * 100) : null;
+  const hoje = hojeISO();
+  const atrasados = abertas.filter(p => p.retorno_em && p.retorno_em <= hoje);
+  area.innerHTML = `
+    <div class="section-header"><div><div class="section-title">CRM de propostas</div>
+      <div class="section-sub">Arraste os cartões entre as colunas conforme a negociação avança. Clique num cartão para datas, retorno e observações.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="text" class="crm-filtro" placeholder="Buscar cliente ou serviço" value="${esc(crmBusca)}" oninput="crmBusca=this.value;desenharCrmDepois()" style="width:210px">
+        <select class="crm-filtro" onchange="crmPeriodo=this.value;desenharCrm()">
+          <option value="12m" ${crmPeriodo === '12m' ? 'selected' : ''}>Últimos 12 meses</option>
+          <option value="ano" ${crmPeriodo === 'ano' ? 'selected' : ''}>Este ano</option>
+          <option value="todos" ${crmPeriodo === 'todos' ? 'selected' : ''}>Todo o período</option>
+        </select>
+        <button class="btn btn-ouro" onclick="crmNovaManual()">+ Registrar proposta enviada</button>
+      </div></div>
+    <div class="crm-kpis">
+      <div class="crm-kpi"><span>Em aberto</span><b>${abertas.length}</b><small>${brl(soma(abertas))}</small></div>
+      <div class="crm-kpi ok"><span>Fechadas</span><b>${fechadas.length}</b><small>${brl(soma(fechadas))}</small></div>
+      <div class="crm-kpi ruim"><span>Não fechadas</span><b>${perdidas.length}</b><small>${brl(soma(perdidas))}</small></div>
+      <div class="crm-kpi"><span>Taxa de fechamento</span><b>${taxa === null ? '—' : taxa + '%'}</b><small>${decididas} decididas</small></div>
+      <div class="crm-kpi ${atrasados.length ? 'alerta' : ''}"><span>Retornos vencidos</span><b>${atrasados.length}</b><small>${atrasados.length ? 'cobrar o cliente' : 'em dia'}</small></div>
+    </div>
+    <div class="crm-quadro">${CRM_COLUNAS.map(c => {
+      const cs = por(c.id).sort((x, y) => (x.retorno_em || '9999').localeCompare(y.retorno_em || '9999') || crmDataRef(y).localeCompare(crmDataRef(x)));
+      return `<div class="crm-col" data-col="${c.id}" ondragover="event.preventDefault();this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="crmSoltar(event,'${c.id}')">
+        <div class="crm-col-cab" style="border-top-color:${c.cor}"><b>${c.nome}</b><span>${cs.length} · ${brl(soma(cs))}</span></div>
+        <div class="crm-cards">${cs.map(crmCartao).join('') || '<div class="crm-vazio">Arraste uma proposta para cá</div>'}</div>
+      </div>`; }).join('')}</div>`;
+}
+let crmTimerBusca = null;
+function desenharCrmDepois() { clearTimeout(crmTimerBusca); crmTimerBusca = setTimeout(() => { const f = document.activeElement && document.activeElement.selectionStart; desenharCrm(); const i = document.querySelector('.crm-filtro'); if (i) { i.focus(); if (f != null) i.setSelectionRange(f, f); } }, 250); }
+function crmCartao(p) {
+  const hoje = hojeISO();
+  const aberta = ['enviada', 'negociacao'].includes(p.status);
+  const dias = aberta ? crmDias(p.enviada_em || (p.created_at || '').slice(0, 10)) : null;
+  const ret = aberta && p.retorno_em ? `<span class="crm-ret ${aberta && p.retorno_em <= hoje ? 'vencido' : ''}">Retorno ${fmtData(p.retorno_em)}</span>` : '';
+  return `<div class="crm-card" draggable="true" ondragstart="crmArrastando='${p.id}';event.dataTransfer.effectAllowed='move'" ondragend="crmArrastando=null" onclick="crmAbrir('${p.id}')">
+    <div class="crm-cli">${esc(p.cliente || '—')}</div>
+    <div class="crm-serv">${esc(p.servico || '')}</div>
+    <div class="crm-lin"><b>${crmValor(p) ? brl(crmValor(p)) : 'sem valor'}</b>${p.honorarios_exito ? `<small> + êxito</small>` : ''}</div>
+    <div class="crm-lin">${dias !== null ? `<span class="crm-dias">${dias === 0 ? 'enviada hoje' : dias + ' dia' + (dias > 1 ? 's' : '') + ' sem resposta'}</span>` : ''}${ret}
+      ${p.status === 'aceita' && p.fechada_em ? `<span class="crm-dias">fechada ${fmtData(p.fechada_em)}</span>` : ''}
+      ${p.status === 'recusada' && p.motivo_perda ? `<span class="crm-dias">${esc(p.motivo_perda)}</span>` : ''}
+      ${p.origem === 'manual' ? '<span class="crm-tag">fora do sistema</span>' : ''}</div>
+  </div>`;
+}
+async function crmSoltar(ev, col) {
+  ev.preventDefault();
+  document.querySelectorAll('.crm-col.sobre').forEach(e => e.classList.remove('sobre'));
+  const p = crmProps.find(x => x.id === crmArrastando); crmArrastando = null;
+  if (!p) return;
+  const atual = CRM_COLUNAS.find(c => c.st.includes(p.status));
+  if (atual && atual.id === col) return;
+  if (col === 'aceita' || col === 'recusada') { crmAbrir(p.id, CRM_STATUS_DESTINO[col]); return; }
+  await crmSalvarStatus(p, CRM_STATUS_DESTINO[col], {});
+}
+function crmMudancasStatus(p, st, extra) {
+  const m = Object.assign({ status: st, updated_at: new Date().toISOString() }, extra);
+  if (['enviada', 'negociacao', 'aceita', 'recusada'].includes(st) && !p.enviada_em && !m.enviada_em) m.enviada_em = hojeISO();
+  if ((st === 'aceita' || st === 'recusada') && !m.fechada_em) m.fechada_em = p.fechada_em || hojeISO();
+  if (st !== 'aceita' && st !== 'recusada') m.fechada_em = null;
+  if (st === 'enviada' && !p.retorno_em && !m.retorno_em) { const d = new Date(); d.setDate(d.getDate() + 5); m.retorno_em = d.toISOString().slice(0, 10); }
+  return m;
+}
+async function crmSalvarStatus(p, st, extra) {
+  const m = crmMudancasStatus(p, st, extra);
+  try { await api('PATCH', 'propostas', m, `?id=eq.${p.id}`); Object.assign(p, m); desenharCrm(); }
+  catch (e) { toast('Não foi possível salvar.', 'erro'); }
+}
+function crmAbrir(id, novoStatus) {
+  const p = crmProps.find(x => x.id === id); if (!p) return;
+  const st = novoStatus || p.status;
+  const opc = [['gerada', 'A enviar'], ['enviada', 'Enviada — aguardando'], ['negociacao', 'Em negociação'], ['aceita', 'Fechada'], ['recusada', 'Não fechada']];
+  const stSel = ['gerar', 'gerando', 'erro'].includes(st) ? 'gerada' : st;
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:640px">
+        <div class="modal-header"><div><h2>${esc(p.cliente || 'Proposta')}</h2><div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(p.servico || '')}${p.numero ? ' · nº ' + p.numero : ''}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          ${novoStatus === 'aceita' ? '<div class="mx-resumo">Confirme o valor fechado e a data. Ajuste o valor se houve desconto.</div>' : ''}
+          ${novoStatus === 'recusada' ? '<div class="mx-resumo">Registre o motivo: ajuda a entender por que as propostas não fecham.</div>' : ''}
+          <div class="form-row">
+            <div class="form-group"><label>Situação</label><select id="crm-st" onchange="crmMostrarCampos()">${opc.map(o => `<option value="${o[0]}" ${o[0] === stSel ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Valor da proposta (R$)</label><input type="number" step="0.01" id="crm-valor" value="${p.honorarios_iniciais ?? ''}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Enviada em</label><input type="date" id="crm-env" value="${p.enviada_em || ''}"></div>
+            <div class="form-group"><label>Retornar ao cliente em</label><input type="date" id="crm-ret" value="${p.retorno_em || ''}"></div>
+          </div>
+          <div class="form-row" id="crm-fech" style="display:none">
+            <div class="form-group"><label>Fechada / decidida em</label><input type="date" id="crm-fdt" value="${p.fechada_em || hojeISO()}"></div>
+            <div class="form-group" id="crm-vf-g"><label>Valor fechado (R$)</label><input type="number" step="0.01" id="crm-vf" value="${p.valor_fechado ?? p.honorarios_iniciais ?? ''}"></div>
+          </div>
+          <div class="form-group" id="crm-mot-g" style="display:none"><label>Motivo de não fechar</label>
+            <input type="text" id="crm-mot" list="crm-motivos" value="${esc(p.motivo_perda || '')}" placeholder="Ex.: achou caro, fechou com outro, desistiu do negócio">
+            <datalist id="crm-motivos"><option>Achou caro</option><option>Fechou com outro escritório</option><option>Desistiu do negócio</option><option>Sem resposta</option><option>Vai fazer mais tarde</option></datalist></div>
+          <div class="form-row">
+            <div class="form-group"><label>Telefone / contato</label><input type="text" id="crm-tel" value="${esc(p.telefone || '')}"></div>
+            <div class="form-group"><label>Serviço</label><input type="text" id="crm-serv" value="${esc(p.servico || '')}"></div>
+          </div>
+          <div class="form-group"><label>Observações da negociação</label><textarea id="crm-obs" rows="3" placeholder="Ex.: pediu parcelamento em 3x; ligar depois do dia 15">${esc(p.crm_obs || '')}</textarea></div>
+          <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:6px">
+            <div style="display:flex;gap:8px">${p.origem !== 'manual' ? `<button class="btn btn-outline" onclick="fecharModal();irPara('propostas');setTimeout(()=>abrirProposta('${p.id}'),600)">Ver a proposta</button>` : `<button class="btn btn-outline" style="color:var(--vermelho)" onclick="crmExcluir('${p.id}')">Excluir</button>`}</div>
+            <div style="display:flex;gap:8px"><button class="btn btn-outline" onclick="fecharModal()">Cancelar</button><button class="btn btn-ouro" onclick="crmSalvar('${p.id}')">Salvar</button></div>
+          </div>
+        </div></div></div>`);
+  crmMostrarCampos();
+}
+function crmMostrarCampos() {
+  const st = document.getElementById('crm-st').value;
+  document.getElementById('crm-fech').style.display = (st === 'aceita' || st === 'recusada') ? 'flex' : 'none';
+  document.getElementById('crm-vf-g').style.display = st === 'aceita' ? 'block' : 'none';
+  document.getElementById('crm-mot-g').style.display = st === 'recusada' ? 'block' : 'none';
+}
+async function crmSalvar(id) {
+  const p = crmProps.find(x => x.id === id); if (!p) return;
+  const v = k => document.getElementById(k).value;
+  const num = k => v(k) === '' ? null : Number(v(k));
+  const st = v('crm-st');
+  const extra = { honorarios_iniciais: num('crm-valor'), enviada_em: v('crm-env') || null, retorno_em: v('crm-ret') || null,
+    telefone: v('crm-tel') || null, servico: v('crm-serv') || p.servico, crm_obs: v('crm-obs') || null };
+  if (st === 'aceita' || st === 'recusada') extra.fechada_em = v('crm-fdt') || hojeISO();
+  extra.valor_fechado = st === 'aceita' ? num('crm-vf') : null;
+  extra.motivo_perda = st === 'recusada' ? (v('crm-mot') || null) : null;
+  if (['gerar', 'gerando', 'erro'].includes(p.status) && st === 'gerada') { delete extra.status; }
+  const m = crmMudancasStatus(p, (['gerar', 'gerando', 'erro'].includes(p.status) && st === 'gerada') ? p.status : st, extra);
+  try { await api('PATCH', 'propostas', m, `?id=eq.${id}`); Object.assign(p, m); fecharModal(); desenharCrm(); toast('Salvo.', 'ok'); }
+  catch (e) { toast('Não foi possível salvar.', 'erro'); }
+}
+function crmNovaManual() {
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:600px">
+        <div class="modal-header"><div><h2>Registrar proposta enviada</h2><div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Para propostas feitas fora do sistema (Word, e-mail, WhatsApp)</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label>Cliente *</label><input type="text" id="cm-cli" list="cm-clis"><datalist id="cm-clis">${(typeof clientes !== 'undefined' ? clientes : []).map(c => `<option value="${esc(c.nome)}">`).join('')}</datalist></div>
+            <div class="form-group"><label>Serviço *</label><input type="text" id="cm-serv" placeholder="Ex.: Usucapião extrajudicial"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Valor da proposta (R$)</label><input type="number" step="0.01" id="cm-valor"></div>
+            <div class="form-group"><label>Situação</label><select id="cm-st"><option value="enviada">Enviada — aguardando</option><option value="negociacao">Em negociação</option><option value="aceita">Fechada</option><option value="recusada">Não fechada</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Enviada em</label><input type="date" id="cm-env" value="${hojeISO()}"></div>
+            <div class="form-group"><label>Retornar ao cliente em</label><input type="date" id="cm-ret"></div>
+          </div>
+          <div class="form-group"><label>Telefone / contato</label><input type="text" id="cm-tel"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn btn-outline" onclick="fecharModal()">Cancelar</button><button class="btn btn-ouro" onclick="crmSalvarManual()">Registrar</button></div>
+        </div></div></div>`);
+}
+async function crmSalvarManual() {
+  const v = k => document.getElementById(k).value.trim();
+  if (!v('cm-cli') || !v('cm-serv')) { toast('Preencha cliente e serviço.', 'erro'); return; }
+  const st = v('cm-st');
+  const reg = { cliente: v('cm-cli'), servico: v('cm-serv'), honorarios_iniciais: v('cm-valor') ? Number(v('cm-valor')) : null,
+    status: st, origem: 'manual', enviada_em: v('cm-env') || hojeISO(), retorno_em: v('cm-ret') || null, telefone: v('cm-tel') || null,
+    criado_por_nome: usuarioLogado.nome };
+  if (st === 'aceita' || st === 'recusada') reg.fechada_em = hojeISO();
+  if (st === 'aceita') reg.valor_fechado = reg.honorarios_iniciais;
+  try { const r = await api('POST', 'propostas', reg); crmProps.unshift(r[0] || reg); fecharModal(); desenharCrm(); toast('Proposta registrada.', 'ok'); }
+  catch (e) { toast('Não foi possível registrar.', 'erro'); }
+}
+async function crmExcluir(id) {
+  if (!confirm('Excluir este registro do CRM?')) return;
+  try { await api('DELETE', 'propostas', null, `?id=eq.${id}`); crmProps = crmProps.filter(x => x.id !== id); fecharModal(); desenharCrm(); }
+  catch (e) { toast('Não foi possível excluir.', 'erro'); }
+}
+
 // ── Propostas de honorários
-const ST_PROP = { gerar: 'Na fila', gerando: 'Gerando…', gerada: 'Pronta', erro: 'Erro', enviada: 'Enviada', aceita: 'Aceita', recusada: 'Recusada' };
+const ST_PROP = { gerar: 'Na fila', gerando: 'Gerando…', gerada: 'Pronta', erro: 'Erro', enviada: 'Enviada', negociacao: 'Em negociação', aceita: 'Fechada', recusada: 'Não fechada' };
 const ITENS_PADRAO = 'Análise da documentação imobiliária e técnica, bem como da legislação aplicável;\nElaboração e protocolo dos requerimentos necessários;\nAcompanhamento do procedimento até a decisão final, incluindo a análise e o atendimento de eventuais exigências, bem como a apresentação de manifestações e recursos administrativos, se necessários;\nDisponibilização de canal de comunicação direto com a equipe do escritório para informações, orientações e atualizações sobre o andamento dos procedimentos.';
 let propTimer = null;
 async function renderPropostas() {
@@ -5298,7 +5551,7 @@ function abrirProposta(id, pre) {
   const p = id ? propostas.find(x => x.id === id) : Object.assign({ tratamento: 'Prezado', genero: 'o', area: 'imobiliária', validade_dias: 10, itens: ITENS_PADRAO, forma_pagamento: 'a definir entre as partes no momento da formalização contratual.' }, pre || {});
   if (!p) return;
   if (!id && p.cliente && !p.objeto) p.objeto = `a ${p.cliente}, referentes a `;
-  const bloqueada = id && ['gerada', 'enviada', 'aceita', 'recusada'].includes(p.status);
+  const bloqueada = id && ['gerada', 'enviada', 'negociacao', 'aceita', 'recusada'].includes(p.status);
   fecharModal();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
