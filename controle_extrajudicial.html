@@ -931,7 +931,6 @@
         <div class="sidebar-item tipo" onclick="filtrarTipo('Loteamento e Desmembramento', this)"><span class="dot"></span> Loteamento/Desm.</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Parcelamento de Solo Rural', this)"><span class="dot"></span> Solo Rural</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Usucapião Extrajudicial', this)"><span class="dot"></span> Usucapião Ext.</div>
-        <div class="sidebar-item tipo" onclick="filtrarTipo('Usucapião Judicial', this)"><span class="dot"></span> Usucapião Jud.</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Retificação Administrativa', this)"><span class="dot"></span> Retificação</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Extremação', this)"><span class="dot"></span> Extremação</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Escritura de Compra e Venda', this)"><span class="dot"></span> Compra e Venda</div>
@@ -1237,30 +1236,6 @@ const ETAPAS_MODELO = {
     ['Nota de exigência (se houver) — cumprimento','20 dias úteis'],
     ['Tentativa de conciliação/mediação (se houver impugnação — art. 415, CNN/CN/CNJ-Extra)','Se aplicável'],
     ['Registro da usucapião na matrícula (ou abertura de matrícula, se necessário)','—'],
-    ['Comunicação ao cliente e entrega da certidão','—'],
-  ],
-
-  'Usucapião Judicial': [
-    ['Triagem e análise dos requisitos legais (modalidade, prazo, posse, ausência de outro imóvel)','—'],
-    ['Definir modalidade: ordinária (CC art. 1.242), extraordinária (CC art. 1.238), constitucional urbana (CF art. 183), rural (CF art. 191), familiar (CC art. 1.240-A)','—'],
-    ['Coleta de documentação e provas (justo título, IPTU/ITR, contas, fotos, declarações de vizinhos)','—'],
-    ['Obtenção de certidões: matrícula do imóvel, distribuidor cível estadual e federal','—'],
-    ['Elaboração da planta e memorial descritivo pelo RT com ART/RRT','—'],
-    ['Elaboração da petição inicial com todos os requisitos do art. 319 CPC','—'],
-    ['Distribuição da ação na comarca da situação do imóvel','—'],
-    ['Citação dos réus (proprietário registral e confrontantes)','—'],
-    ['Intimação do Ministério Público e das Fazendas Públicas','—'],
-    ['Prazo de contestação','15 dias (CPC)'],
-    ['Instrução probatória (audiência, perícia topográfica, testemunhas)','—'],
-    ['Laudo pericial (se determinado pelo juiz)','—'],
-    ['Alegações finais','15 dias'],
-    ['Sentença','—'],
-    ['Trânsito em julgado (ou acórdão se houver recurso)','—'],
-    ['Expedição do mandado de registro','—'],
-    ['Protocolo do mandado no Registro de Imóveis','Dia 0'],
-    ['Qualificação pelo registrador','≤ 30 dias'],
-    ['Nota de exigência (se houver) — cumprimento','—'],
-    ['Registro da usucapião na matrícula (ou abertura de matrícula)','—'],
     ['Comunicação ao cliente e entrega da certidão','—'],
   ],
 
@@ -3226,7 +3201,7 @@ async function criarProcessoDoPrazo(prazoId) {
 function tipoDoServico(s) {
   s = String(s || '').toLowerCase();
   const t = [
-    [/usucapi/.test(s) && /judicial/.test(s) && !/extrajud/.test(s), 'Usucapião Judicial'],
+    [/usucapi/.test(s) && /judicial/.test(s) && !/extrajud/.test(s), 'Outros'],
     [/usucapi/.test(s), 'Usucapião Extrajudicial'],
     [/retifica/.test(s), 'Retificação Administrativa'],
     [/institui[cç][aã]o de condom/.test(s), 'Instituição de Condomínio'],
