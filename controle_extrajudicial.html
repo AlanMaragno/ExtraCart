@@ -702,6 +702,9 @@
   #pasta-pop .pp-rodape a { color: var(--azul-med); text-decoration: none; font-weight: 600; }
   .pasta-ok { font-size: 11.5px; color: #15803d; margin-top: 4px; }
   /* processos judiciais */
+  .prazo-status { margin: -4px 0 14px; padding: 9px 12px; border-radius: 8px; background: #fff8e6; border: 1px solid #f0d58a; font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .prazo-status.ok { background: #eaf6ee; border-color: #a8d8b5; }
+  .btn-concluir { margin-top: 4px; padding: 2px 8px; font-size: 11px; }
   .jud-topo { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 22px; align-items: stretch; }
   .jud-topo .resumo-grid { grid-template-columns: 1fr 1fr; margin: 0; }
   .trib-painel { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); padding: 14px 16px; }
@@ -4064,6 +4067,46 @@ function escolherPasta(url) {
   fecharProcurarPasta();
 }
 
+function prazoJudAberto(j) { return !!(j.prazo && !j.prazo_concluido_em); }
+function celulaPrazoJud(j) {
+  if (j.situacao === 'Finalizado') return '<span class="tag ok">Finalizado</span>';
+  if (j.prazo_concluido_em) return `<span class="tag ok" title="${esc('Concluído por ' + (j.prazo_concluido_por || '—') + ' em ' + fmtDataHora(j.prazo_concluido_em))}">✓ Concluído</span><br><small>${j.prazo ? fmtData(j.prazo) : ''}${j.prazo_descricao ? ' · ' + esc(j.prazo_descricao) : ''}</small>`;
+  if (!j.prazo) return celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao });
+  return `${celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao })}<div><button class="btn btn-sm btn-outline btn-concluir" onclick="event.stopPropagation();concluirPrazoJudicial('${j.id}')" title="Marcar o prazo como cumprido">✓ Concluir</button></div>`;
+}
+async function concluirPrazoJudicial(id) {
+  const j = judiciais.find(x => x.id === id);
+  if (!j || !j.prazo) return;
+  if (!confirm(`Marcar como concluído o prazo de ${fmtData(j.prazo)}${j.prazo_descricao ? ' (' + j.prazo_descricao + ')' : ''}?`)) return;
+  const quem = usuarioLogado?.nome || null;
+  try {
+    await api('PATCH', 'processos_judiciais', { prazo_concluido_em: new Date().toISOString(), prazo_concluido_por: quem, updated_at: new Date().toISOString() }, `?id=eq.${id}`);
+    await api('POST', 'andamentos', { judicial_id: id, origem: 'manual', titulo: 'Prazo concluído', texto: `Prazo de ${fmtData(j.prazo)}${j.prazo_descricao ? ' — ' + j.prazo_descricao : ''} marcado como concluído.`, data: new Date().toISOString(), autor: quem, conferido: true }).catch(() => {});
+    toast('Prazo concluído!', 'ok');
+    await depoisPrazoJudicial(id);
+  } catch (e) { toast('Erro ao concluir o prazo.', 'erro'); }
+}
+async function reabrirPrazoJudicial(id) {
+  const j = judiciais.find(x => x.id === id);
+  if (!j) return;
+  if (!confirm('Reabrir este prazo? Ele volta a aparecer nos prazos abertos.')) return;
+  const quem = usuarioLogado?.nome || null;
+  try {
+    await api('PATCH', 'processos_judiciais', { prazo_concluido_em: null, prazo_concluido_por: null, updated_at: new Date().toISOString() }, `?id=eq.${id}`);
+    await api('POST', 'andamentos', { judicial_id: id, origem: 'manual', titulo: 'Prazo reaberto', texto: `Prazo de ${fmtData(j.prazo)}${j.prazo_descricao ? ' — ' + j.prazo_descricao : ''} reaberto.`, data: new Date().toISOString(), autor: quem, conferido: true }).catch(() => {});
+    toast('Prazo reaberto.', 'ok');
+    await depoisPrazoJudicial(id);
+  } catch (e) { toast('Erro ao reabrir o prazo.', 'erro'); }
+}
+async function depoisPrazoJudicial(id) {
+  await carregarJudiciais();
+  atualizarBadgeAgenda();
+  const modalAberto = document.getElementById('jd-prazo');
+  if (viewAtual === 'judiciais') renderJudiciais();
+  else if (viewAtual === 'agenda') renderAgenda();
+  if (modalAberto) abrirJudicial(id);
+}
+
 async function carregarJudiciais() {
   judiciais = await api('GET', 'processos_judiciais', null, '?order=situacao.asc,prazo.asc.nullslast,cliente.asc');
 }
@@ -4080,8 +4123,8 @@ async function renderJudiciais() {
   if (viewAtual !== 'judiciais') return;
   const ativos = judiciais.filter(j => j.situacao !== 'Finalizado');
   const semNumero = ativos.filter(j => !j.numero_cnj).length;
-  const vencidos = ativos.filter(j => j.prazo && diasAte(j.prazo) < 0).length;
-  const semana = ativos.filter(j => j.prazo && diasAte(j.prazo) >= 0 && diasAte(j.prazo) <= 7).length;
+  const vencidos = ativos.filter(j => prazoJudAberto(j) && diasAte(j.prazo) < 0).length;
+  const semana = ativos.filter(j => prazoJudAberto(j) && diasAte(j.prazo) >= 0 && diasAte(j.prazo) <= 7).length;
   const abas = [['Ativo', 'Ativos', 'verde'], ['Suspenso', 'Suspensos', 'amarelo'], ['Finalizado', 'Finalizados', 'cinza'], ['Todos', 'Todos', 'azul']].map(([k, t, cor]) => {
     const n = k === 'Todos' ? judiciais.length : judiciais.filter(j => j.situacao === k).length;
     return `<button class="aba-jud ${cor} ${abaJud === k ? 'ativa' : ''}" onclick="abaJud='${k}';renderJudiciais()"><span class="n">${n}</span>${t}</button>`;
@@ -4129,7 +4172,7 @@ function filtrarJudiciais() {
     <td style="font-size:12px;font-family:monospace">${j.numero_cnj ? esc(cnjFormatar(j.numero_cnj)) : '<span class="tag">sem número</span>'}${j.numero_cnj && cnjs[j.numero_cnj] > 1 ? '<div><span class="tag-susp" title="Outro cadastro tem o mesmo número">duplicado?</span></div>' : ''}</td>
     <td style="font-size:12px;color:var(--texto-sec)">${esc([j.vara, j.tribunal].filter(Boolean).join(' · ')) || '—'}</td>
     <td style="font-size:12px">${esc(j.fase) || '—'}</td>
-    <td style="font-size:12px">${j.situacao === 'Finalizado' ? '<span class="tag ok">Finalizado</span>' : celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao })}</td>
+    <td style="font-size:12px">${celulaPrazoJud(j)}</td>
     <td><button class="btn btn-sm btn-outline" onclick="abrirJudicial('${j.id}')">Ver</button></td>
   </tr>`).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="icon ic-balanca"></div><h3>Nenhum processo</h3></div></td></tr>';
 }
@@ -4168,6 +4211,9 @@ function abrirJudicial(id) {
             <div class="form-group"><label>O que vence nesse prazo</label><input type="text" id="jd-prazodesc" value="${esc(j.prazo_descricao)}" placeholder="Ex.: Réplica, Contrarrazões"></div>
             <div class="form-group"><label>Situação</label><select id="jd-situacao">${['Ativo', 'Suspenso', 'Finalizado'].map(s => `<option ${s === j.situacao ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
           </div>
+          ${id && j.prazo ? (j.prazo_concluido_em
+            ? `<div class="prazo-status ok">✓ Prazo concluído em ${fmtDataHora(j.prazo_concluido_em)}${j.prazo_concluido_por ? ' por ' + esc(j.prazo_concluido_por) : ''}. <button class="btn btn-sm btn-outline" onclick="reabrirPrazoJudicial('${id}')">Reabrir prazo</button></div>`
+            : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-ouro" onclick="concluirPrazoJudicial('${id}')">✓ Concluir prazo</button></div>`) : ''}
           <div class="form-row">
             <div class="form-group"><label>Responsável</label><input type="text" id="jd-resp" value="${esc(j.responsavel)}" list="lista-resp-j"><datalist id="lista-resp-j">${perfis.map(x => `<option>${esc(x.nome)}</option>`).join('')}</datalist></div>
             <div class="form-group"><label>Link do processo (eproc / site)</label><div style="display:flex;gap:6px"><input type="text" id="jd-link" value="${esc(j.link)}">${linkBtn(j.link)}</div></div>
@@ -4232,6 +4278,10 @@ async function salvarJudicial(id) {
     updated_at: new Date().toISOString(),
   };
   if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
+  const antes = id ? judiciais.find(x => x.id === id) : null;
+  if (antes && antes.prazo_concluido_em && ((antes.prazo || null) !== body.prazo || (antes.prazo_descricao || null) !== body.prazo_descricao)) {
+    body.prazo_concluido_em = null; body.prazo_concluido_por = null; // prazo novo: volta a ficar em aberto
+  }
   try {
     body.cliente_id = await garantirCliente(body.cliente);
     let novoId = id;
@@ -4504,6 +4554,7 @@ function itensAgenda() {
     extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')` });
   });
   judiciais.filter(j => j.situacao !== 'Finalizado').forEach(j => {
+    if (j.prazo_concluido_em) return;
     if (!j.prazo) { semJud++; return; }
     jud.push({ data: j.prazo, cli: j.cliente, desc: [j.prazo_descricao || j.fase, j.classe, j.numero_cnj ? cnjFormatar(j.numero_cnj) : ''].filter(Boolean).join(' · '), resp: j.responsavel, abrir: `abrirJudicial('${j.id}')` });
   });
