@@ -268,7 +268,7 @@ function sincronizarAgenda() {
     };
   });
 
-  supa_('get', 'processos_judiciais?select=id,cliente,classe,numero_cnj,vara,prazo,prazo_descricao&situacao=neq.Finalizado&prazo=not.is.null').forEach(j => {
+  supa_('get', 'processos_judiciais?select=id,cliente,classe,numero_cnj,vara,prazo,prazo_descricao&situacao=neq.Finalizado&prazo=not.is.null&prazo_concluido_em=is.null').forEach(j => {
     desejados['ev:j:' + j.id] = {
       data: String(j.prazo).slice(0, 10),
       titulo: 'Prazo judicial: ' + j.cliente + ' — ' + (j.prazo_descricao || j.classe || 'processo'),
