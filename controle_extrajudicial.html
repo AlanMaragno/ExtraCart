@@ -1654,11 +1654,7 @@ async function carregarProcessos() {
 
 function atualizarBadgeAtrasados() {
   const hoje = new Date(); hoje.setHours(0,0,0,0);
-  const atrasados = processos.filter(p => {
-    if (!p.prazo_final) return false;
-    const d = new Date(p.prazo_final);
-    return d < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
-  });
+  const atrasados = processos.filter(p => procAtrasado(p, hoje));
   document.getElementById('badge-atrasados').textContent = atrasados.length;
 }
 
@@ -1690,19 +1686,12 @@ function renderPainel() {
   let lista = [...processos];
   if (tipoFiltro) lista = lista.filter(p => p.tipo === tipoFiltro);
   if (viewAtual === 'atrasados') {
-    lista = lista.filter(p => {
-      if (!p.prazo_final) return false;
-      const d = new Date(p.prazo_final);
-      return d < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
-    });
+    lista = lista.filter(p => procAtrasado(p, hoje));
   }
 
   const total = processos.length;
   const emAndamento = processos.filter(p => p.status_geral === 'Em andamento').length;
-  const atrasados = processos.filter(p => {
-    if (!p.prazo_final) return false;
-    const d = new Date(p.prazo_final); return d < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
-  }).length;
+  const atrasados = processos.filter(p => procAtrasado(p, hoje)).length;
   const cumpridos = processos.filter(p => p.status_geral === 'Cumprido').length;
 
   const tituloView = tipoFiltro ? tipoFiltro : viewAtual === 'atrasados' ? 'Procedimentos atrasados' : 'Painel Geral';
@@ -1787,7 +1776,8 @@ function renderLinhas(lista) {
   if (!lista.length) return `<tr><td colspan="8"><div class="empty-state"><div class="icon ic-pasta"></div><h3>Nenhum processo encontrado</h3><p>Clique em "+ Novo Processo" para cadastrar.</p></div></td></tr>`;
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   return lista.map(p => {
-    const atrasado = p.prazo_final && new Date(p.prazo_final) < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
+    const atrasado = procAtrasado(p, hoje);
+    const encerrado = p.status_geral === 'Cumprido' || p.status_geral === 'Cancelado';
     const prazoFmt = p.prazo_final ? new Date(p.prazo_final + 'T00:00:00').toLocaleDateString('pt-BR') : '—';
     return `<tr ${atribArrastar('processos', p.id)}>
       <td class="td-cliente"><span class="link-processo" onclick="abrirProcesso('${p.id}')">${esc(p.cliente)}</span></td>
@@ -1796,7 +1786,7 @@ function renderLinhas(lista) {
       <td style="color:var(--texto-sec);font-size:12px">${esc(p.imovel) || '—'}</td>
       <td style="font-size:12px;font-family:monospace">${esc(p.numero_protocolo) || '—'}</td>
       <td style="font-size:12px">${esc(p.responsavel) || '—'}</td>
-      <td class="${atrasado ? 'data-vencida' : ''}">${prazoFmt}</td>
+      <td class="${atrasado ? 'data-vencida' : ''}">${p.prazo_final && p.prazo_concluido_em && !encerrado ? tagPrazoConcluido(p, p.prazo_final) : prazoFmt + (p.prazo_final && !encerrado ? btnConcluirPrazo('processos', p.id) : '')}</td>
       <td><div class="acoes-td">
         <button class="btn btn-sm btn-outline" onclick="abrirProcesso('${p.id}')">Ver</button>
         <button class="btn btn-sm btn-danger" onclick="excluirProcesso('${p.id}')">✕</button>
@@ -2080,6 +2070,7 @@ async function abrirProcesso(id) {
             <div class="form-group"><label>Data Abertura</label><input type="date" id="ep-abertura" value="${proc.data_abertura||''}"></div>
             <div class="form-group"><label>Prazo Final</label><input type="date" id="ep-prazo" value="${proc.prazo_final||''}"></div>
           </div>
+          ${proc.status_geral !== 'Cumprido' && proc.status_geral !== 'Cancelado' ? caixaStatusPrazo('processos', proc, proc.prazo_final) : ''}
           <div class="form-row">
             <div class="form-group"><label>Matrícula(s)</label><input type="text" id="ep-matricula" value="${esc(proc.matricula)}"></div>
             <div class="form-group"><label>Pasta no OneDrive (link)</label>
@@ -2165,6 +2156,9 @@ async function salvarDadosProcesso(id) {
     pasta_onedrive: document.getElementById('ep-pasta').value.trim() || null,
     updated_at: new Date().toISOString(),
   };
+  if (antes && antes.prazo_concluido_em && (antes.prazo_final || null) !== body.prazo_final) {
+    body.prazo_concluido_em = null; body.prazo_concluido_por = null; // prazo novo: volta a ficar em aberto
+  }
   try {
     await api('PATCH', 'processos', body, `?id=eq.${id}`);
     await carregarProcessos();
@@ -2638,12 +2632,59 @@ function diasAte(iso) {
 }
 function ehExigencia(etapa) { return /exig|pendencia|dilacao/i.test(etapa || ''); }
 
+// ── Concluir / reabrir prazo extrajudicial (Controle de prazos e prazo final do procedimento)
+const PZ_EXTRA = {
+  prazos: { lista: () => prazos, data: z => z.prazo, desc: z => [z.servico || z.area, z.etapa].filter(Boolean).join(' · '),
+    ref: z => ({ prazo_id: z.id, processo_id: z.processo_id || null }) },
+  processos: { lista: () => processos, data: z => z.prazo_final, desc: z => z.tipo,
+    ref: z => ({ processo_id: z.id }) },
+};
+function btnConcluirPrazo(tab, id) {
+  return `<div><button class="btn btn-sm btn-outline btn-concluir" onclick="event.stopPropagation();concluirPrazoExtra('${tab}','${id}')" title="Marcar o prazo como cumprido">✓ Concluir</button></div>`;
+}
+function tagPrazoConcluido(z, data) {
+  return `<span class="tag ok" title="${esc('Concluído por ' + (z.prazo_concluido_por || '—') + ' em ' + fmtDataHora(z.prazo_concluido_em))}">✓ Concluído</span>${data ? `<br><small>${fmtData(data)}</small>` : ''}`;
+}
+function caixaStatusPrazo(tab, z, data) {
+  if (!z || !z.id || !data) return '';
+  return z.prazo_concluido_em
+    ? `<div class="prazo-status ok">✓ Prazo concluído em ${fmtDataHora(z.prazo_concluido_em)}${z.prazo_concluido_por ? ' por ' + esc(z.prazo_concluido_por) : ''}. <button class="btn btn-sm btn-outline" onclick="reabrirPrazoExtra('${tab}','${z.id}')">Reabrir prazo</button></div>`
+    : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-ouro" onclick="concluirPrazoExtra('${tab}','${z.id}')">✓ Concluir prazo</button></div>`;
+}
+async function concluirPrazoExtra(tab, id) { return marcarPrazoExtra(tab, id, true); }
+async function reabrirPrazoExtra(tab, id) { return marcarPrazoExtra(tab, id, false); }
+async function marcarPrazoExtra(tab, id, concluir) {
+  const cfg = PZ_EXTRA[tab];
+  const z = cfg.lista().find(x => x.id === id);
+  if (!z || !cfg.data(z)) return;
+  const rotulo = `${fmtData(cfg.data(z))}${cfg.desc(z) ? ' (' + cfg.desc(z) + ')' : ''}`;
+  if (!confirm(concluir ? `Marcar como concluído o prazo de ${rotulo}?` : 'Reabrir este prazo? Ele volta a aparecer nos prazos abertos.')) return;
+  const quem = usuarioLogado?.nome || null;
+  const agora = new Date().toISOString();
+  try {
+    await api('PATCH', tab, { prazo_concluido_em: concluir ? agora : null, prazo_concluido_por: concluir ? quem : null, updated_at: agora }, `?id=eq.${id}`);
+    await api('POST', 'andamentos', Object.assign(cfg.ref(z), { origem: 'manual', titulo: concluir ? 'Prazo concluído' : 'Prazo reaberto',
+      texto: `Prazo de ${rotulo} ${concluir ? 'marcado como concluído' : 'reaberto'}.`, data: agora, autor: quem, conferido: true })).catch(() => {});
+    toast(concluir ? 'Prazo concluído!' : 'Prazo reaberto.', 'ok');
+    const modalPz = document.getElementById('pz-prazo'), modalProc = document.getElementById('ep-prazo');
+    if (tab === 'prazos') await carregarPrazos(); else await carregarProcessos();
+    atualizarBadgeAgenda();
+    renderView();
+    if (tab === 'prazos' && modalPz) abrirPrazo(id);
+    if (tab === 'processos' && modalProc) abrirProcesso(id);
+  } catch (e) { toast('Erro ao atualizar o prazo.', 'erro'); }
+}
+function prazoExtraAberto(z) { return !!(z.prazo && !z.finalizado && !z.prazo_concluido_em); }
+function procAtrasado(p, hoje) {
+  return !!(p.prazo_final && !p.prazo_concluido_em && new Date(p.prazo_final) < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado');
+}
+
 async function carregarPrazos() {
   prazos = await api('GET', 'prazos', null, '?order=finalizado.asc,prazo.asc.nullslast,data_protocolo.desc.nullslast');
   atualizarBadgePrazos();
 }
 function atualizarBadgePrazos() {
-  const n = prazos.filter(p => !p.finalizado && p.prazo && diasAte(p.prazo) <= 7).length;
+  const n = prazos.filter(p => prazoExtraAberto(p) && diasAte(p.prazo) <= 7).length;
   const b = document.getElementById('badge-prazos');
   if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
 }
@@ -2655,8 +2696,8 @@ async function renderPrazos() {
   if (viewAtual !== 'prazos') return;
 
   const ativos = prazos.filter(p => !p.finalizado);
-  const vencidos = ativos.filter(p => p.prazo && diasAte(p.prazo) < 0).length;
-  const semana = ativos.filter(p => p.prazo && diasAte(p.prazo) >= 0 && diasAte(p.prazo) <= 7).length;
+  const vencidos = ativos.filter(p => prazoExtraAberto(p) && diasAte(p.prazo) < 0).length;
+  const semana = ativos.filter(p => prazoExtraAberto(p) && diasAte(p.prazo) >= 0 && diasAte(p.prazo) <= 7).length;
   const exig = ativos.filter(p => ehExigencia(p.etapa)).length;
   const contar = a => ativos.filter(p => p.area === a).length;
 
@@ -2723,7 +2764,7 @@ function linhaPrazo(p) {
     <td style="font-size:12px;color:var(--texto-sec)">${esc(p.orgao) || '—'}</td>
     <td style="font-size:11px;font-family:monospace;max-width:180px;word-break:break-word">${esc(p.numero_protocolo) || '—'}</td>
     <td style="font-size:12px">${ehExigencia(p.etapa) ? '<b style="color:var(--amarelo)">● </b>' : ''}${esc(p.etapa) || '—'}</td>
-    <td style="font-size:12px">${celulaPrazo(p)}</td>
+    <td style="font-size:12px">${!p.finalizado && p.prazo_concluido_em ? tagPrazoConcluido(p, p.prazo) : celulaPrazo(p) + (prazoExtraAberto(p) ? btnConcluirPrazo('prazos', p.id) : '')}</td>
     <td style="font-size:12px">${esc(p.responsavel) || '—'}</td>
     <td><button class="btn btn-sm btn-outline" onclick="abrirPrazo('${p.id}')">Ver</button></td>
   </tr>`;
@@ -2777,6 +2818,7 @@ function abrirPrazo(id) {
             <div class="form-group"><label>Prioridade</label><select id="pz-prioridade">${['', 'Alta', 'Media', 'Baixa'].map(s => `<option ${s === (p.prioridade || '') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
             <div class="form-group"><label>Processo vinculado</label><select id="pz-proc">${procOpts}</select></div>
           </div>
+          ${!p.finalizado ? caixaStatusPrazo('prazos', p, p.prazo) : ''}
           <div class="form-group"><label>Link / site para acesso</label>
             <div style="display:flex;gap:6px"><input type="text" id="pz-link" value="${esc(p.link)}">
             ${p.link && /^https?:/i.test(p.link) ? `<a class="btn btn-sm btn-outline" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir</a>` : ''}</div></div>
@@ -2915,6 +2957,10 @@ async function salvarPrazo(id) {
   };
   if (document.getElementById('pz-prazoobs')) body.prazo_obs = v('pz-prazoobs') || null;
   if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
+  const antesPz = id ? prazos.find(x => x.id === id) : null;
+  if (antesPz && antesPz.prazo_concluido_em && ((antesPz.prazo || null) !== body.prazo || (antesPz.etapa || null) !== body.etapa)) {
+    body.prazo_concluido_em = null; body.prazo_concluido_por = null; // prazo novo: volta a ficar em aberto
+  }
   try {
     body.cliente_id = await garantirCliente(body.cliente);
     let novoId = id;
@@ -4546,11 +4592,11 @@ function itensAgenda() {
   const extra = [], jud = [];
   let semExtra = 0, semJud = 0;
   const comControle = new Set(prazos.filter(z => !z.finalizado && z.processo_id).map(z => z.processo_id));
-  prazos.filter(z => !z.finalizado).forEach(z => {
+  prazos.filter(z => !z.finalizado && !z.prazo_concluido_em).forEach(z => {
     if (!z.prazo) { semExtra++; return; }
     extra.push({ data: z.prazo, cli: z.cliente, desc: [z.servico || z.area, z.etapa, z.prazo_obs].filter(Boolean).join(' · '), resp: z.responsavel, abrir: `abrirPrazo('${z.id}')` });
   });
-  processos.filter(p => p.prazo_final && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado' && !comControle.has(p.id)).forEach(p => {
+  processos.filter(p => p.prazo_final && !p.prazo_concluido_em && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado' && !comControle.has(p.id)).forEach(p => {
     extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')` });
   });
   judiciais.filter(j => j.situacao !== 'Finalizado').forEach(j => {

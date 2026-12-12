@@ -244,7 +244,7 @@ function sincronizarAgenda() {
 
   const desejados = {};
   processos.forEach(p => {
-    if (p.prazo_final && !encerrado(p.status_geral)) desejados['ev:p:' + p.id] = {
+    if (p.prazo_final && !p.prazo_concluido_em && !encerrado(p.status_geral)) desejados['ev:p:' + p.id] = {
       data: String(p.prazo_final).slice(0, 10),
       titulo: 'Prazo final: ' + p.cliente + ' — ' + p.tipo,
       desc: 'Protocolo: ' + (p.numero_protocolo || '—') + '\nRI: ' + (p.ri_competente || '—') + (url ? '\n' + url : ''),
@@ -260,7 +260,7 @@ function sincronizarAgenda() {
     };
   });
 
-  supa_('get', 'prazos?select=id,cliente,servico,area,orgao,numero_protocolo,prazo&finalizado=eq.false&prazo=not.is.null').forEach(z => {
+  supa_('get', 'prazos?select=id,cliente,servico,area,orgao,numero_protocolo,prazo&finalizado=eq.false&prazo=not.is.null&prazo_concluido_em=is.null').forEach(z => {
     desejados['ev:z:' + z.id] = {
       data: String(z.prazo).slice(0, 10),
       titulo: 'Prazo: ' + z.cliente + ' — ' + (z.servico || z.area),
