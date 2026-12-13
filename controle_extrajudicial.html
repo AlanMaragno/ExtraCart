@@ -579,6 +579,27 @@
   .login-rodape { color: rgba(255,255,255,.4); font-size: 11.5px; }
 
   /* painel de prazos */
+  .conf-faixa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; padding: 11px 14px; border-radius: 10px; border: 1px solid #f0d58a; background: #fff8e6; font-size: 13.5px; }
+  .conf-faixa .conf-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: #fde7a8; color: var(--amarelo); font-weight: 700; }
+  .conf-faixa .conf-txt { flex: 1; min-width: 220px; }
+  .conf-faixa .conf-txt b { font-weight: 700; }
+  .conf-faixa .conf-txt small { display: block; color: var(--texto-sec); font-size: 12px; margin-top: 1px; }
+  .conf-faixa.ok { background: #eaf6ee; border-color: #a8d8b5; }
+  .conf-faixa.ok .conf-ico { background: #c9ebd4; color: var(--verde); }
+  .conf-faixa.atraso { background: var(--vermelho-bg); border-color: #fca5a5; }
+  .conf-faixa.atraso .conf-ico { background: #fecaca; color: var(--vermelho); }
+  .conf-faixa.neutra { background: #f6f8fb; border-color: var(--cinza-bd); }
+  .conf-faixa.neutra .conf-ico { background: #e6ebf2; color: var(--texto-sec); }
+  .conf-link { background: none; border: none; color: var(--azul-med); font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 0; }
+  .sidebar-fim { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+  .sidebar-conf { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; flex-shrink: 0; }
+  .sidebar-conf.atraso { background: #e5484d; box-shadow: 0 0 0 3px #fee2e2; }
+  .conf-hist { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .conf-hist td { padding: 7px 8px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+  .conf-hist td:first-child { white-space: nowrap; width: 1%; color: var(--texto-sec); }
+  .conf-hist .falta { color: var(--vermelho); font-weight: 600; }
+  .conf-hist .fds { color: #9aa5b5; }
+  .conf-pessoa { display: inline-block; margin: 0 6px 2px 0; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
   .ag-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
   .ag-col { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); overflow: hidden; }
   .ag-col-cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--cinza-bd); }
@@ -879,7 +900,7 @@
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="agenda">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/><path d="M12 13.5v3l2 1.2"/></svg></span> Painel de prazos
-          <span class="sidebar-badge" id="badge-agenda" style="display:none">0</span>
+          <span class="sidebar-fim"><span class="sidebar-conf" id="pill-conferencia" style="display:none" title="Prazos de hoje ainda não conferidos"></span><span class="sidebar-badge" id="badge-agenda" style="display:none">0</span></span>
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="atrasados">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> Atrasados
@@ -1591,6 +1612,7 @@ async function entrarNoSistema() {
   quadroVisao = 'minhas'; quadroPessoa = '';
   carregarTarefas().catch(() => {});
   Promise.all([carregarPrazos(), carregarJudiciais()]).then(atualizarBadgeAgenda).catch(() => {});
+  carregarConferencias().catch(() => {});
   carregarBoletos().catch(() => {});
   montarChat();
   marcarUso();
@@ -4640,7 +4662,7 @@ function colunaAgenda(titulo, icone, lista, sem) {
 async function renderAgenda() {
   const area = document.getElementById('content-area');
   area.innerHTML = carregandoHtml();
-  try { await Promise.all([carregarPrazos(), carregarJudiciais()]); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os prazos</h3></div>'; return; }
+  try { await Promise.all([carregarPrazos(), carregarJudiciais(), carregarConferencias().catch(() => {})]); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os prazos</h3></div>'; return; }
   if (viewAtual !== 'agenda') return;
   const { extra, jud, semExtra, semJud } = itensAgenda();
   const todos = extra.concat(jud);
@@ -4653,6 +4675,7 @@ async function renderAgenda() {
       <div><div class="section-title">Painel de prazos</div><div class="section-sub">Extrajudicial e judicial na mesma tela. Clique em um prazo para abrir o processo.</div></div>
       <div class="abas" style="margin:0">${[[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [0, 'Todos']].map(([v, t]) => `<button class="aba ${agPeriodo === v ? 'ativa' : ''}" onclick="agPeriodo=${v};renderAgenda()">${t}</button>`).join('')}</div>
     </div>
+    <div id="conf-faixa">${faixaConferencia()}</div>
     <div class="resumo-grid">
       ${card('alerta', 'Vencidos', venc)}${card('aviso', 'Vencem hoje', hoje)}${card('', 'Próximos 7 dias', sete)}${card('', '8 a 30 dias', trinta)}
     </div>
@@ -4663,6 +4686,104 @@ async function renderAgenda() {
   atualizarBadgeAgenda();
 }
 
+
+// ── Conferência diária de prazos: basta uma pessoa por dia (normalmente a Bia).
+//    Quem clicar fica registrado com nome e hora. Depois das 10h sem conferência, a faixa fica vermelha.
+const CONF_HORA_LIMITE = 10;
+let conferencias = [], confCarregada = false;
+async function carregarConferencias() {
+  const desde = new Date(); desde.setDate(desde.getDate() - 45);
+  const d = new Date(desde.getTime() - desde.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  try { conferencias = await api('GET', 'conferencias_prazos', null, `?dia=gte.${d}&order=conferido_em.asc`); confCarregada = true; }
+  catch (e) { conferencias = []; confCarregada = false; }
+  atualizarPillConferencia();
+  return conferencias;
+}
+const confDoDia = dia => conferencias.filter(c => c.dia === dia);
+const diaUtil = iso => { const w = new Date(iso + 'T12:00:00').getDay(); return w !== 0 && w !== 6; };
+const confAtrasada = () => new Date().getHours() >= CONF_HORA_LIMITE;
+const hhmmDe = ts => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function atualizarPillConferencia() {
+  const el = document.getElementById('pill-conferencia');
+  if (!el) return;
+  const hoje = hojeISO();
+  const falta = confCarregada && diaUtil(hoje) && !confDoDia(hoje).length;
+  el.style.display = falta ? '' : 'none';
+  el.classList.toggle('atraso', falta && confAtrasada());
+}
+function faixaConferencia() {
+  if (!confCarregada) return '';
+  const hoje = hojeISO(), lista = confDoDia(hoje);
+  const eu = sessao && sessao.user ? sessao.user.id : null;
+  const euConferi = lista.some(c => c.pessoa_id === eu);
+  const hist = `<button class="conf-link" onclick="abrirHistoricoConferencia()">Histórico</button>`;
+  if (lista.length) {
+    const quem = lista.map(c => `<b>${esc(primeiroNome(c.pessoa_nome))}</b> às ${hhmmDe(c.conferido_em)}`).join(' e ');
+    return `<div class="conf-faixa ok"><div class="conf-ico">✓</div>
+      <div class="conf-txt">Prazos de hoje conferidos por ${quem}.<small>Judiciais e extrajudiciais.</small></div>
+      ${euConferi ? `<button class="conf-link" onclick="desfazerConferencia()">Desfazer a minha</button>` : `<button class="btn btn-sm btn-outline" onclick="registrarConferencia()">✓ Também conferi</button>`}
+      ${hist}</div>`;
+  }
+  if (!diaUtil(hoje)) return `<div class="conf-faixa neutra"><div class="conf-ico">–</div>
+      <div class="conf-txt">Fim de semana. Conferência não obrigatória.</div>
+      <button class="btn btn-sm btn-outline" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
+  const atraso = confAtrasada();
+  return `<div class="conf-faixa ${atraso ? 'atraso' : ''}"><div class="conf-ico">!</div>
+    <div class="conf-txt"><b>Prazos de hoje ainda não conferidos.</b><small>${atraso ? `Já passou das ${CONF_HORA_LIMITE}h.` : `Confira até as ${CONF_HORA_LIMITE}h.`} Revise os judiciais e extrajudiciais abaixo e registre.</small></div>
+    <button class="btn btn-sm btn-ouro" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
+}
+function redesenharConferencia() {
+  const el = document.getElementById('conf-faixa');
+  if (el) el.innerHTML = faixaConferencia();
+  atualizarPillConferencia();
+}
+async function registrarConferencia() {
+  const dia = hojeISO();
+  try {
+    await api('POST', 'conferencias_prazos', { dia, pessoa_nome: usuarioLogado?.nome || null });
+    toast('Conferência registrada.', 'ok');
+  } catch (e) {
+    if (!/duplicate|23505/.test(String(e.message))) { toast('Erro ao registrar a conferência.', 'erro'); return; }
+  }
+  await carregarConferencias();
+  redesenharConferencia();
+}
+setInterval(() => { if (usuarioLogado && !document.hidden) carregarConferencias().then(redesenharConferencia).catch(() => {}); }, 5 * 60000);
+async function desfazerConferencia() {
+  if (!confirm('Desfazer a sua conferência de hoje?')) return;
+  try {
+    await api('DELETE', 'conferencias_prazos', null, `?dia=eq.${hojeISO()}&pessoa_id=eq.${sessao.user.id}`);
+    toast('Conferência desfeita.', 'ok');
+  } catch (e) { toast('Erro ao desfazer.', 'erro'); return; }
+  await carregarConferencias();
+  redesenharConferencia();
+}
+async function abrirHistoricoConferencia() {
+  await carregarConferencias();
+  const linhas = [];
+  const inicio = conferencias.reduce((m, c) => c.dia < m ? c.dia : m, hojeISO()); // só a partir do primeiro registro
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    if (iso < inicio) break;
+    const lista = confDoDia(iso);
+    const sem = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    const data = `${fmtData(iso)} <small>${sem}</small>`;
+    let cel;
+    if (lista.length) cel = lista.map(c => { const k = corPessoa(c.pessoa_id, c.pessoa_nome); return `<span class="conf-pessoa" style="background:${k.fundo};color:${k.cor}">${esc(primeiroNome(c.pessoa_nome))} · ${hhmmDe(c.conferido_em)}</span>`; }).join('');
+    else if (!diaUtil(iso)) cel = '<span class="fds">fim de semana</span>';
+    else if (i === 0) cel = '<span class="fds">ainda não conferido</span>';
+    else cel = '<span class="falta">não conferido</span>';
+    linhas.push(`<tr><td>${data}</td><td>${cel}</td></tr>`);
+  }
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:520px">
+        <div class="modal-header"><div><h2>Conferência de prazos</h2><div class="section-sub">Últimos 30 dias</div></div><button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body" style="max-height:62vh;overflow:auto"><table class="conf-hist"><tbody>${linhas.join('')}</tbody></table></div>
+      </div></div>`);
+}
 
 // ══════════════════════════════════════════════════════════════════
 // TIPO DE PROCEDIMENTO FLEXÍVEL
