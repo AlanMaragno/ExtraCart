@@ -726,7 +726,9 @@
   /* processos judiciais */
   .prazo-status { margin: -4px 0 14px; padding: 9px 12px; border-radius: 8px; background: #fff8e6; border: 1px solid #f0d58a; font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .prazo-status.ok { background: #eaf6ee; border-color: #a8d8b5; }
-  .btn-concluir { margin-top: 4px; padding: 2px 8px; font-size: 11px; }
+  .btn-concluir { margin-top: 4px; padding: 3px 10px; font-size: 11.5px; }
+  .btn-concluir, .btn-laranja { background: #f97316 !important; border: 1px solid #ea580c !important; color: #fff !important; font-weight: 700; }
+  .btn-concluir:hover, .btn-laranja:hover { background: #ea580c !important; }
   .jud-topo { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 22px; align-items: stretch; }
   .jud-topo .resumo-grid { grid-template-columns: 1fr 1fr; margin: 0; }
   .trib-painel { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); padding: 14px 16px; }
@@ -2672,7 +2674,7 @@ function caixaStatusPrazo(tab, z, data) {
   if (!z || !z.id || !data) return '';
   return z.prazo_concluido_em
     ? `<div class="prazo-status ok">✓ Prazo concluído em ${fmtDataHora(z.prazo_concluido_em)}${z.prazo_concluido_por ? ' por ' + esc(z.prazo_concluido_por) : ''}. <button class="btn btn-sm btn-outline" onclick="reabrirPrazoExtra('${tab}','${z.id}')">Reabrir prazo</button></div>`
-    : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-ouro" onclick="concluirPrazoExtra('${tab}','${z.id}')">✓ Concluir prazo</button></div>`;
+    : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-laranja" onclick="concluirPrazoExtra('${tab}','${z.id}')">✓ Concluir prazo</button></div>`;
 }
 async function concluirPrazoExtra(tab, id) { return marcarPrazoExtra(tab, id, true); }
 async function reabrirPrazoExtra(tab, id) { return marcarPrazoExtra(tab, id, false); }
@@ -4282,7 +4284,7 @@ function abrirJudicial(id) {
           </div>
           ${id && j.prazo ? (j.prazo_concluido_em
             ? `<div class="prazo-status ok">✓ Prazo concluído em ${fmtDataHora(j.prazo_concluido_em)}${j.prazo_concluido_por ? ' por ' + esc(j.prazo_concluido_por) : ''}. <button class="btn btn-sm btn-outline" onclick="reabrirPrazoJudicial('${id}')">Reabrir prazo</button></div>`
-            : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-ouro" onclick="concluirPrazoJudicial('${id}')">✓ Concluir prazo</button></div>`) : ''}
+            : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-laranja" onclick="concluirPrazoJudicial('${id}')">✓ Concluir prazo</button></div>`) : ''}
           <div class="form-row">
             <div class="form-group"><label>Responsável</label><input type="text" id="jd-resp" value="${esc(j.responsavel)}" list="lista-resp-j"><datalist id="lista-resp-j">${perfis.map(x => `<option>${esc(x.nome)}</option>`).join('')}</datalist></div>
             <div class="form-group"><label>Link do processo (eproc / site)</label><div style="display:flex;gap:6px"><input type="text" id="jd-link" value="${esc(j.link)}">${linkBtn(j.link)}</div></div>
