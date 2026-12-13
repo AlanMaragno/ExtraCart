@@ -598,6 +598,7 @@
   .ag-txt { flex: 1; min-width: 0; }
   .ag-txt .cli { font-weight: 600; font-size: 13.5px; }
   .ag-txt .desc { font-size: 12.5px; color: var(--texto-sec); margin-top: 2px; }
+  .ag-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .ag-quando { font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--texto-sec); }
   .ag-quando.venc { color: #c42b2b; }
   .ag-vazio { padding: 26px 16px; text-align: center; color: var(--texto-sec); font-size: 13px; }
@@ -4594,15 +4595,15 @@ function itensAgenda() {
   const comControle = new Set(prazos.filter(z => !z.finalizado && z.processo_id).map(z => z.processo_id));
   prazos.filter(z => !z.finalizado && !z.prazo_concluido_em).forEach(z => {
     if (!z.prazo) { semExtra++; return; }
-    extra.push({ data: z.prazo, cli: z.cliente, desc: [z.servico || z.area, z.etapa, z.prazo_obs].filter(Boolean).join(' · '), resp: z.responsavel, abrir: `abrirPrazo('${z.id}')` });
+    extra.push({ data: z.prazo, cli: z.cliente, desc: [z.servico || z.area, z.etapa, z.prazo_obs].filter(Boolean).join(' · '), resp: z.responsavel, abrir: `abrirPrazo('${z.id}')`, concluir: `concluirPrazoExtra('prazos','${z.id}')` });
   });
   processos.filter(p => p.prazo_final && !p.prazo_concluido_em && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado' && !comControle.has(p.id)).forEach(p => {
-    extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')` });
+    extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')`, concluir: `concluirPrazoExtra('processos','${p.id}')` });
   });
   judiciais.filter(j => j.situacao !== 'Finalizado').forEach(j => {
     if (j.prazo_concluido_em) return;
     if (!j.prazo) { semJud++; return; }
-    jud.push({ data: j.prazo, cli: j.cliente, desc: [j.prazo_descricao || j.fase, j.classe, j.numero_cnj ? cnjFormatar(j.numero_cnj) : ''].filter(Boolean).join(' · '), resp: j.responsavel, abrir: `abrirJudicial('${j.id}')` });
+    jud.push({ data: j.prazo, cli: j.cliente, desc: [j.prazo_descricao || j.fase, j.classe, j.numero_cnj ? cnjFormatar(j.numero_cnj) : ''].filter(Boolean).join(' · '), resp: j.responsavel, abrir: `abrirJudicial('${j.id}')`, concluir: `concluirPrazoJudicial('${j.id}')` });
   });
   const ord = (a, b) => a.data.localeCompare(b.data);
   return { extra: extra.sort(ord), jud: jud.sort(ord), semExtra, semJud };
@@ -4621,7 +4622,8 @@ function itemAgenda(i) {
   return `<div class="ag-item" onclick="${i.abrir}">
     <div class="ag-data ${cls}"><b>${dia}</b><small>${MESES_CURTOS[Number(m) - 1]}</small></div>
     <div class="ag-txt"><div class="cli">${esc(i.cli)}</div><div class="desc">${esc(i.desc) || '—'}${i.resp ? ' · ' + esc(i.resp) : ''}</div></div>
-    <div class="ag-quando ${d < 0 ? 'venc' : ''}">${quando}</div>
+    <div class="ag-dir"><div class="ag-quando ${d < 0 ? 'venc' : ''}">${quando}</div>
+    ${i.concluir ? `<button class="btn btn-sm btn-outline btn-concluir" onclick="event.stopPropagation();${i.concluir}" title="Marcar o prazo como cumprido">✓ Concluir</button>` : ''}</div>
   </div>`;
 }
 function colunaAgenda(titulo, icone, lista, sem) {
