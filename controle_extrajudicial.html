@@ -590,6 +590,7 @@
   .conf-faixa.atraso .conf-ico { background: #fecaca; color: var(--vermelho); }
   .conf-faixa.neutra { background: #f6f8fb; border-color: var(--cinza-bd); }
   .conf-faixa.neutra .conf-ico { background: #e6ebf2; color: var(--texto-sec); }
+  .btn-conferido { background: #1e7f4e; border: 1px solid #17663e; color: #fff; font-weight: 700; cursor: default; }
   .conf-link { background: none; border: none; color: var(--azul-med); font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 0; }
   .sidebar-fim { margin-left: auto; display: flex; gap: 5px; align-items: center; }
   .sidebar-conf { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; flex-shrink: 0; }
@@ -4725,16 +4726,17 @@ function faixaConferencia() {
     const quem = lista.map(c => `<b>${esc(primeiroNome(c.pessoa_nome))}</b> às ${hhmmDe(c.conferido_em)}`).join(' e ');
     return `<div class="conf-faixa ok"><div class="conf-ico">✓</div>
       <div class="conf-txt">Prazos de hoje conferidos por ${quem}.<small>Judiciais e extrajudiciais.</small></div>
-      ${euConferi ? `<button class="conf-link" onclick="desfazerConferencia()">Desfazer a minha</button>` : `<button class="btn btn-sm btn-outline" onclick="registrarConferencia()">✓ Também conferi</button>`}
+      <span class="btn btn-sm btn-conferido" title="Conferência de hoje registrada">✓ Conferido</span>
+      ${euConferi ? `<button class="conf-link" onclick="desfazerConferencia()">Desfazer a minha</button>` : `<button class="conf-link" onclick="registrarConferencia()">Também conferi</button>`}
       ${hist}</div>`;
   }
   if (!diaUtil(hoje)) return `<div class="conf-faixa neutra"><div class="conf-ico">–</div>
       <div class="conf-txt">Fim de semana. Conferência não obrigatória.</div>
-      <button class="btn btn-sm btn-outline" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
+      <button class="btn btn-sm btn-laranja" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
   const atraso = confAtrasada();
   return `<div class="conf-faixa ${atraso ? 'atraso' : ''}"><div class="conf-ico">!</div>
     <div class="conf-txt"><b>Prazos de hoje ainda não conferidos.</b><small>${atraso ? `Já passou das ${CONF_HORA_LIMITE}h.` : `Confira até as ${CONF_HORA_LIMITE}h.`} Revise os judiciais e extrajudiciais abaixo e registre.</small></div>
-    <button class="btn btn-sm btn-ouro" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
+    <button class="btn btn-sm btn-laranja" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
 }
 function redesenharConferencia() {
   const el = document.getElementById('conf-faixa');
