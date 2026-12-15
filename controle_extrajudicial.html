@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 24 · 2026-12-15 chat legível e aviso de mensagem -->
+<!-- versão 25 · 2026-12-15 prazo cumprido -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -611,6 +611,9 @@
   .ag-txt .desc { font-size: 12.5px; color: var(--texto-sec); margin-top: 2px; }
   .ag-quando { font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--texto-sec); }
   .ag-quando.venc { color: #c42b2b; }
+  .ag-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .ag-ok { border: 1px solid #b7e0c4; background: #effaf2; color: #1d7a3e; font-family: inherit; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .ag-ok:hover { background: #1d7a3e; color: #fff; border-color: #1d7a3e; }
   .ag-vazio { padding: 26px 16px; text-align: center; color: var(--texto-sec); font-size: 13px; }
   .ag-sem { padding: 10px 16px; font-size: 12px; color: var(--texto-sec); background: #fafbfd; }
   @media (max-width: 1100px) { .ag-colunas { grid-template-columns: 1fr; } }
@@ -4586,6 +4589,72 @@ function blocoTarefas(campo, id) {
 // PAINEL DE PRAZOS — EXTRAJUDICIAL E JUDICIAL
 // ══════════════════════════════════════════════════════════════════
 let agPeriodo = 30;
+
+// ── Prazo cumprido: tira do painel, registra no histórico e (opcional) lança o próximo
+function dadosPrazo(tipo, id) {
+  if (tipo === 'prazo') { const z = prazos.find(x => x.id === id); return z && { cli: z.cliente, data: z.prazo, desc: z.prazo_obs || z.etapa || z.servico || z.area, encerrar: 'Finalizar também este registro do controle (serviço concluído)' }; }
+  if (tipo === 'proc') { const p = processos.find(x => x.id === id); return p && { cli: p.cliente, data: p.prazo_final, desc: p.tipo, encerrar: 'Marcar também o processo como Cumprido' }; }
+  if (tipo === 'jud') { const j = judiciais.find(x => x.id === id); return j && { cli: j.cliente, data: j.prazo, desc: j.prazo_descricao || j.fase, encerrar: 'Finalizar também o processo judicial' }; }
+}
+function abrirCumprirPrazo(tipo, id) {
+  const d = dadosPrazo(tipo, id);
+  if (!d) return;
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:560px">
+        <div class="modal-header"><div><h2>Prazo cumprido</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${esc(d.cli)} · ${esc(d.desc || '')} · vencia ${fmtData(d.data)}</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-row" style="grid-template-columns:180px 1fr">
+            <div class="form-group"><label>Cumprido em</label><input type="date" id="cp-data" value="${hojeISO()}"></div>
+            <div class="form-group"><label>Observação (opcional)</label><input type="text" id="cp-obs" placeholder="Ex.: Réplica protocolada"></div>
+          </div>
+          <div class="form-section-title">Próximo prazo (opcional)</div>
+          <div class="form-row" style="grid-template-columns:180px 1fr">
+            <div class="form-group"><label>Data</label><input type="date" id="cp-prox"></div>
+            <div class="form-group"><label>O que vence</label><input type="text" id="cp-prox-desc" placeholder="Ex.: Retirar certidão"></div>
+          </div>
+          <label class="chk" style="margin:4px 0 14px"><input type="checkbox" id="cp-encerrar"> ${esc(d.encerrar)}</label>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button class="btn btn-sm btn-outline" onclick="fecharModal()">Cancelar</button>
+            <button class="btn btn-sm btn-verde" onclick="salvarCumprirPrazo('${tipo}','${id}')">✓ Confirmar</button>
+          </div>
+        </div></div></div>`);
+}
+async function salvarCumprirPrazo(tipo, id) {
+  const d = dadosPrazo(tipo, id);
+  const v = k => document.getElementById(k).value.trim();
+  const quando = v('cp-data') || hojeISO(), obs = v('cp-obs'), prox = v('cp-prox') || null, proxDesc = v('cp-prox-desc') || null;
+  const encerrar = document.getElementById('cp-encerrar').checked;
+  const agora = new Date().toISOString();
+  let body, tabela, vinc;
+  if (tipo === 'prazo') {
+    tabela = 'prazos'; body = { prazo: prox, prazo_obs: proxDesc, ultima_movimentacao: quando, updated_at: agora };
+    if (encerrar) Object.assign(body, { finalizado: true, data_finalizacao: quando });
+    const z = prazos.find(x => x.id === id); vinc = { prazo_id: id, processo_id: z && z.processo_id || null };
+  } else if (tipo === 'proc') {
+    tabela = 'processos'; body = { prazo_final: prox, updated_at: agora };
+    if (encerrar) body.status_geral = 'Cumprido';
+    vinc = { processo_id: id };
+  } else {
+    tabela = 'processos_judiciais'; body = { prazo: prox, prazo_descricao: proxDesc, updated_at: agora };
+    if (encerrar) body.situacao = 'Finalizado';
+    vinc = { judicial_id: id };
+  }
+  const texto = [`Prazo de ${fmtData(d.data)}${d.desc ? ' (' + d.desc + ')' : ''} cumprido em ${fmtData(quando)}.`, obs,
+    prox ? `Próximo prazo: ${fmtData(prox)}${proxDesc ? ' — ' + proxDesc : ''}.` : '', encerrar ? 'Registro encerrado.' : ''].filter(Boolean).join(' ');
+  try {
+    await api('PATCH', tabela, body, `?id=eq.${id}`);
+    try { await api('POST', 'andamentos', Object.assign({ origem: 'manual', titulo: 'Prazo cumprido', texto, data: `${quando}T12:00:00-03:00`, autor: usuarioLogado.nome, conferido: true }, vinc)); } catch (e) {}
+    fecharModal();
+    toast('Prazo marcado como cumprido.', 'ok');
+    if (tipo === 'proc') { const p = processos.find(x => x.id === id); if (p) Object.assign(p, body); }
+    if (viewAtual === 'agenda') renderAgenda();
+    else { try { await Promise.all([carregarPrazos(), carregarJudiciais()]); } catch (e) {} atualizarBadgeAgenda(); renderView(); }
+  } catch (e) { toast('Erro ao marcar o prazo.', 'erro'); }
+}
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function itensAgenda() {
   const extra = [], jud = [];
@@ -4593,14 +4662,14 @@ function itensAgenda() {
   const comControle = new Set(prazos.filter(z => !z.finalizado && z.processo_id).map(z => z.processo_id));
   prazos.filter(z => !z.finalizado).forEach(z => {
     if (!z.prazo) { semExtra++; return; }
-    extra.push({ data: z.prazo, cli: z.cliente, desc: [z.servico || z.area, z.etapa, z.prazo_obs].filter(Boolean).join(' · '), resp: z.responsavel, abrir: `abrirPrazo('${z.id}')` });
+    extra.push({ data: z.prazo, cli: z.cliente, desc: [z.servico || z.area, z.etapa, z.prazo_obs].filter(Boolean).join(' · '), resp: z.responsavel, abrir: `abrirPrazo('${z.id}')`, ct: 'prazo', cid: z.id });
   });
   processos.filter(p => p.prazo_final && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado' && !comControle.has(p.id)).forEach(p => {
-    extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')` });
+    extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')`, ct: 'proc', cid: p.id });
   });
   judiciais.filter(j => j.situacao !== 'Finalizado').forEach(j => {
     if (!j.prazo) { semJud++; return; }
-    jud.push({ data: j.prazo, cli: j.cliente, desc: [j.prazo_descricao || j.fase, j.classe, j.numero_cnj ? cnjFormatar(j.numero_cnj) : ''].filter(Boolean).join(' · '), resp: j.responsavel, abrir: `abrirJudicial('${j.id}')` });
+    jud.push({ data: j.prazo, cli: j.cliente, desc: [j.prazo_descricao || j.fase, j.classe, j.numero_cnj ? cnjFormatar(j.numero_cnj) : ''].filter(Boolean).join(' · '), resp: j.responsavel, abrir: `abrirJudicial('${j.id}')`, ct: 'jud', cid: j.id });
   });
   const ord = (a, b) => a.data.localeCompare(b.data);
   return { extra: extra.sort(ord), jud: jud.sort(ord), semExtra, semJud };
@@ -4619,7 +4688,8 @@ function itemAgenda(i) {
   return `<div class="ag-item" onclick="${i.abrir}">
     <div class="ag-data ${cls}"><b>${dia}</b><small>${MESES_CURTOS[Number(m) - 1]}</small></div>
     <div class="ag-txt"><div class="cli">${esc(i.cli)}</div><div class="desc">${esc(i.desc) || '—'}${i.resp ? ' · ' + esc(i.resp) : ''}</div></div>
-    <div class="ag-quando ${d < 0 ? 'venc' : ''}">${quando}</div>
+    <div class="ag-dir"><div class="ag-quando ${d < 0 ? 'venc' : ''}">${quando}</div>
+    ${i.ct ? `<button class="ag-ok" onclick="event.stopPropagation();abrirCumprirPrazo('${i.ct}','${i.cid}')" title="Marcar este prazo como cumprido">✓ Cumprido</button>` : ''}</div>
   </div>`;
 }
 function colunaAgenda(titulo, icone, lista, sem) {
