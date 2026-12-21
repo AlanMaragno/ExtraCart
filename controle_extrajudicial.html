@@ -1,13 +1,19 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 25 · 2026-12-15 prazo cumprido -->
+<!-- versão 26 · 2026-12-21 volta da conferência de prazos, agenda do mês e ícone -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/favicon.ico" sizes="any">
+<link rel="icon" href="icones/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="theme-color" content="#071224">
+<meta name="application-name" content="ExtraCart">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -590,6 +596,28 @@
   .login-rodape { color: rgba(255,255,255,.4); font-size: 11.5px; }
 
   /* painel de prazos */
+  .conf-faixa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; padding: 11px 14px; border-radius: 10px; border: 1px solid #f0d58a; background: #fff8e6; font-size: 13.5px; }
+  .conf-faixa .conf-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: #fde7a8; color: var(--amarelo); font-weight: 700; }
+  .conf-faixa .conf-txt { flex: 1; min-width: 220px; }
+  .conf-faixa .conf-txt b { font-weight: 700; }
+  .conf-faixa .conf-txt small { display: block; color: var(--texto-sec); font-size: 12px; margin-top: 1px; }
+  .conf-faixa.ok { background: #eaf6ee; border-color: #a8d8b5; }
+  .conf-faixa.ok .conf-ico { background: #c9ebd4; color: var(--verde); }
+  .conf-faixa.atraso { background: var(--vermelho-bg); border-color: #fca5a5; }
+  .conf-faixa.atraso .conf-ico { background: #fecaca; color: var(--vermelho); }
+  .conf-faixa.neutra { background: #f6f8fb; border-color: var(--cinza-bd); }
+  .conf-faixa.neutra .conf-ico { background: #e6ebf2; color: var(--texto-sec); }
+  .btn-conferido { background: #1e7f4e; border: 1px solid #17663e; color: #fff; font-weight: 700; cursor: default; }
+  .conf-link { background: none; border: none; color: var(--azul-med); font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 0; }
+  .sidebar-fim { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+  .sidebar-conf { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; flex-shrink: 0; }
+  .sidebar-conf.atraso { background: #e5484d; box-shadow: 0 0 0 3px #fee2e2; }
+  .conf-hist { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .conf-hist td { padding: 7px 8px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+  .conf-hist td:first-child { white-space: nowrap; width: 1%; color: var(--texto-sec); }
+  .conf-hist .falta { color: var(--vermelho); font-weight: 600; }
+  .conf-hist .fds { color: #9aa5b5; }
+  .conf-pessoa { display: inline-block; margin: 0 6px 2px 0; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
   .ag-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
   .ag-col { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); overflow: hidden; }
   .ag-col-cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--cinza-bd); }
@@ -609,6 +637,7 @@
   .ag-txt { flex: 1; min-width: 0; }
   .ag-txt .cli { font-weight: 600; font-size: 13.5px; }
   .ag-txt .desc { font-size: 12.5px; color: var(--texto-sec); margin-top: 2px; }
+  .ag-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .ag-quando { font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--texto-sec); }
   .ag-quando.venc { color: #c42b2b; }
   .ag-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -716,6 +745,11 @@
   #pasta-pop .pp-rodape a { color: var(--azul-med); text-decoration: none; font-weight: 600; }
   .pasta-ok { font-size: 11.5px; color: #15803d; margin-top: 4px; }
   /* processos judiciais */
+  .prazo-status { margin: -4px 0 14px; padding: 9px 12px; border-radius: 8px; background: #fff8e6; border: 1px solid #f0d58a; font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .prazo-status.ok { background: #eaf6ee; border-color: #a8d8b5; }
+  .btn-concluir { margin-top: 4px; padding: 3px 10px; font-size: 11.5px; }
+  .btn-concluir, .btn-laranja { background: #b5553a !important; border: 1px solid #9a4530 !important; color: #fff !important; font-weight: 700; }
+  .btn-concluir:hover, .btn-laranja:hover { background: #9a4530 !important; }
   .jud-topo { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 22px; align-items: stretch; }
   .jud-topo .resumo-grid { grid-template-columns: 1fr 1fr; margin: 0; }
   .trib-painel { background: #fff; border: 1px solid var(--cinza-bd); border-radius: 12px; box-shadow: var(--sombra); padding: 14px 16px; }
@@ -800,6 +834,37 @@
   .sem-item.st-cancelado, .sem-item.st-faltou { background: #f3f4f6; border-left-color: #9ca3af; text-decoration: line-through; opacity: .7; }
   .sem-add { margin-top: auto; border: 1px dashed var(--cinza-bd); background: none; border-radius: 8px; color: var(--texto-sec); cursor: pointer; padding: 4px; }
   .sem-add:hover { border-color: var(--azul-med); color: var(--azul-med); }
+  /* agenda fechada e visão do mês */
+  .ag-bloq { border: 1px solid; border-left-width: 4px; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; cursor: pointer; line-height: 1.3; }
+  .ag-bloq small { display: block; font-size: 11px; opacity: .85; }
+  .ag-bloq.curta { padding: 1px 6px; font-size: 11px; border-left-width: 3px; margin-bottom: 2px; }
+  .ag-legenda { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 12px; color: var(--texto-sec); }
+  .ag-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+  .ag-legenda i, .bq-linha i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .ag-legenda .dica { font-size: 11px; opacity: .8; }
+  .modal-mes { max-width: 1100px; }
+  .mes-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mes-sem { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-sec); font-weight: 600; text-align: center; padding: 2px 0 4px; }
+  .mes-dia { border: 1px solid var(--cinza-bd); border-radius: 8px; min-height: 96px; padding: 4px 5px; background: #fff; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+  .mes-dia.fds { background: #fafbfd; }
+  .mes-dia.fora { opacity: .45; }
+  .mes-dia.hoje { border: 2px solid var(--azul-med); }
+  .mes-num { display: flex; justify-content: space-between; align-items: center; }
+  .mes-num b { font-size: 13px; cursor: pointer; padding: 0 3px; border-radius: 4px; }
+  .mes-num b:hover { background: #eef4ff; color: var(--azul-med); }
+  .mes-dia.hoje .mes-num b { color: var(--azul-med); }
+  .mes-num button { border: none; background: none; color: var(--texto-sec); cursor: pointer; font-size: 14px; line-height: 1; opacity: 0; }
+  .mes-dia:hover .mes-num button { opacity: 1; }
+  .mes-item { font-size: 11px; background: #f4f7fb; border-left: 3px solid var(--azul-med); border-radius: 4px; padding: 1px 5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mes-item:hover { filter: brightness(.95); }
+  .mes-item.st-realizado { opacity: .7; }
+  .mes-item.st-faltou { text-decoration: line-through; opacity: .6; }
+  .mes-mais { font-size: 11px; color: var(--azul-med); cursor: pointer; padding-left: 4px; }
+  .bq-lista { display: flex; flex-direction: column; gap: 6px; }
+  .bq-linha { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--cinza-bd); border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .bq-linha:hover { background: var(--cinza-bg); }
+  .bq-linha small { color: var(--texto-sec); margin-left: auto; }
+  @media (max-width: 700px) { .mes-dia { min-height: 70px; } .mes-item { font-size: 10px; } }
   @media (max-width: 1200px) { .sem-grid { grid-template-columns: repeat(4, 1fr); } .hoje-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -859,7 +924,7 @@
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="agenda">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/><path d="M12 13.5v3l2 1.2"/></svg></span> Painel de prazos
-          <span class="sidebar-badge" id="badge-agenda" style="display:none">0</span>
+          <span class="sidebar-fim"><span class="sidebar-conf" id="pill-conferencia" style="display:none" title="Prazos de hoje ainda não conferidos"></span><span class="sidebar-badge" id="badge-agenda" style="display:none">0</span></span>
         </div>
         <div class="sidebar-item" onclick="mostrarPainel(this)" data-view="atrasados">
           <span class="icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> Atrasados
@@ -914,7 +979,6 @@
         <div class="sidebar-item tipo" onclick="filtrarTipo('Loteamento e Desmembramento', this)"><span class="dot"></span> Loteamento/Desm.</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Parcelamento de Solo Rural', this)"><span class="dot"></span> Solo Rural</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Usucapião Extrajudicial', this)"><span class="dot"></span> Usucapião Ext.</div>
-        <div class="sidebar-item tipo" onclick="filtrarTipo('Usucapião Judicial', this)"><span class="dot"></span> Usucapião Jud.</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Retificação Administrativa', this)"><span class="dot"></span> Retificação</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Extremação', this)"><span class="dot"></span> Extremação</div>
         <div class="sidebar-item tipo" onclick="filtrarTipo('Escritura de Compra e Venda', this)"><span class="dot"></span> Compra e Venda</div>
@@ -1221,30 +1285,6 @@ const ETAPAS_MODELO = {
     ['Nota de exigência (se houver) — cumprimento','20 dias úteis'],
     ['Tentativa de conciliação/mediação (se houver impugnação — art. 415, CNN/CN/CNJ-Extra)','Se aplicável'],
     ['Registro da usucapião na matrícula (ou abertura de matrícula, se necessário)','—'],
-    ['Comunicação ao cliente e entrega da certidão','—'],
-  ],
-
-  'Usucapião Judicial': [
-    ['Triagem e análise dos requisitos legais (modalidade, prazo, posse, ausência de outro imóvel)','—'],
-    ['Definir modalidade: ordinária (CC art. 1.242), extraordinária (CC art. 1.238), constitucional urbana (CF art. 183), rural (CF art. 191), familiar (CC art. 1.240-A)','—'],
-    ['Coleta de documentação e provas (justo título, IPTU/ITR, contas, fotos, declarações de vizinhos)','—'],
-    ['Obtenção de certidões: matrícula do imóvel, distribuidor cível estadual e federal','—'],
-    ['Elaboração da planta e memorial descritivo pelo RT com ART/RRT','—'],
-    ['Elaboração da petição inicial com todos os requisitos do art. 319 CPC','—'],
-    ['Distribuição da ação na comarca da situação do imóvel','—'],
-    ['Citação dos réus (proprietário registral e confrontantes)','—'],
-    ['Intimação do Ministério Público e das Fazendas Públicas','—'],
-    ['Prazo de contestação','15 dias (CPC)'],
-    ['Instrução probatória (audiência, perícia topográfica, testemunhas)','—'],
-    ['Laudo pericial (se determinado pelo juiz)','—'],
-    ['Alegações finais','15 dias'],
-    ['Sentença','—'],
-    ['Trânsito em julgado (ou acórdão se houver recurso)','—'],
-    ['Expedição do mandado de registro','—'],
-    ['Protocolo do mandado no Registro de Imóveis','Dia 0'],
-    ['Qualificação pelo registrador','≤ 30 dias'],
-    ['Nota de exigência (se houver) — cumprimento','—'],
-    ['Registro da usucapião na matrícula (ou abertura de matrícula)','—'],
     ['Comunicação ao cliente e entrega da certidão','—'],
   ],
 
@@ -1623,6 +1663,7 @@ async function entrarNoSistema() {
   quadroVisao = 'minhas'; quadroPessoa = '';
   carregarTarefas().catch(() => {});
   Promise.all([carregarPrazos(), carregarJudiciais()]).then(atualizarBadgeAgenda).catch(() => {});
+  carregarConferencias().catch(() => {});
   carregarBoletos().catch(() => {});
   montarChat();
   marcarUso();
@@ -1686,11 +1727,7 @@ async function carregarProcessos() {
 
 function atualizarBadgeAtrasados() {
   const hoje = new Date(); hoje.setHours(0,0,0,0);
-  const atrasados = processos.filter(p => {
-    if (!p.prazo_final) return false;
-    const d = new Date(p.prazo_final);
-    return d < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
-  });
+  const atrasados = processos.filter(p => procAtrasado(p, hoje));
   document.getElementById('badge-atrasados').textContent = atrasados.length;
 }
 
@@ -1722,19 +1759,12 @@ function renderPainel() {
   let lista = [...processos];
   if (tipoFiltro) lista = lista.filter(p => p.tipo === tipoFiltro);
   if (viewAtual === 'atrasados') {
-    lista = lista.filter(p => {
-      if (!p.prazo_final) return false;
-      const d = new Date(p.prazo_final);
-      return d < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
-    });
+    lista = lista.filter(p => procAtrasado(p, hoje));
   }
 
   const total = processos.length;
   const emAndamento = processos.filter(p => p.status_geral === 'Em andamento').length;
-  const atrasados = processos.filter(p => {
-    if (!p.prazo_final) return false;
-    const d = new Date(p.prazo_final); return d < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
-  }).length;
+  const atrasados = processos.filter(p => procAtrasado(p, hoje)).length;
   const cumpridos = processos.filter(p => p.status_geral === 'Cumprido').length;
 
   const tituloView = tipoFiltro ? tipoFiltro : viewAtual === 'atrasados' ? 'Procedimentos atrasados' : 'Painel Geral';
@@ -1819,7 +1849,8 @@ function renderLinhas(lista) {
   if (!lista.length) return `<tr><td colspan="8"><div class="empty-state"><div class="icon ic-pasta"></div><h3>Nenhum processo encontrado</h3><p>Clique em "+ Novo Processo" para cadastrar.</p></div></td></tr>`;
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   return lista.map(p => {
-    const atrasado = p.prazo_final && new Date(p.prazo_final) < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado';
+    const atrasado = procAtrasado(p, hoje);
+    const encerrado = p.status_geral === 'Cumprido' || p.status_geral === 'Cancelado';
     const prazoFmt = p.prazo_final ? new Date(p.prazo_final + 'T00:00:00').toLocaleDateString('pt-BR') : '—';
     return `<tr ${atribArrastar('processos', p.id)}>
       <td class="td-cliente"><span class="link-processo" onclick="abrirProcesso('${p.id}')">${esc(p.cliente)}</span></td>
@@ -1828,7 +1859,7 @@ function renderLinhas(lista) {
       <td style="color:var(--texto-sec);font-size:12px">${esc(p.imovel) || '—'}</td>
       <td style="font-size:12px;font-family:monospace">${esc(p.numero_protocolo) || '—'}</td>
       <td style="font-size:12px">${esc(p.responsavel) || '—'}</td>
-      <td class="${atrasado ? 'data-vencida' : ''}">${prazoFmt}</td>
+      <td class="${atrasado ? 'data-vencida' : ''}">${p.prazo_final && p.prazo_concluido_em && !encerrado ? tagPrazoConcluido(p, p.prazo_final) : prazoFmt + (p.prazo_final && !encerrado ? btnConcluirPrazo('processos', p.id) : '')}</td>
       <td><div class="acoes-td">
         <button class="btn btn-sm btn-outline" onclick="abrirProcesso('${p.id}')">Ver</button>
         <button class="btn btn-sm btn-danger" onclick="excluirProcesso('${p.id}')">✕</button>
@@ -2112,6 +2143,7 @@ async function abrirProcesso(id) {
             <div class="form-group"><label>Data Abertura</label><input type="date" id="ep-abertura" value="${proc.data_abertura||''}"></div>
             <div class="form-group"><label>Prazo Final</label><input type="date" id="ep-prazo" value="${proc.prazo_final||''}"></div>
           </div>
+          ${proc.status_geral !== 'Cumprido' && proc.status_geral !== 'Cancelado' ? caixaStatusPrazo('processos', proc, proc.prazo_final) : ''}
           <div class="form-row">
             <div class="form-group"><label>Matrícula(s)</label><input type="text" id="ep-matricula" value="${esc(proc.matricula)}"></div>
             <div class="form-group"><label>Pasta no OneDrive (link)</label>
@@ -2199,6 +2231,9 @@ async function salvarDadosProcesso(id) {
     pasta_onedrive: document.getElementById('ep-pasta').value.trim() || null,
     updated_at: new Date().toISOString(),
   };
+  if (antes && antes.prazo_concluido_em && (antes.prazo_final || null) !== body.prazo_final) {
+    body.prazo_concluido_em = null; body.prazo_concluido_por = null; // prazo novo: volta a ficar em aberto
+  }
   try {
     await api('PATCH', 'processos', body, `?id=eq.${id}`);
     await carregarProcessos();
@@ -2673,12 +2708,59 @@ function diasAte(iso) {
 }
 function ehExigencia(etapa) { return /exig|pendencia|dilacao/i.test(etapa || ''); }
 
+// ── Concluir / reabrir prazo extrajudicial (Controle de prazos e prazo final do procedimento)
+const PZ_EXTRA = {
+  prazos: { lista: () => prazos, data: z => z.prazo, desc: z => [z.servico || z.area, z.etapa].filter(Boolean).join(' · '),
+    ref: z => ({ prazo_id: z.id, processo_id: z.processo_id || null }) },
+  processos: { lista: () => processos, data: z => z.prazo_final, desc: z => z.tipo,
+    ref: z => ({ processo_id: z.id }) },
+};
+function btnConcluirPrazo(tab, id) {
+  return `<div><button class="btn btn-sm btn-outline btn-concluir" onclick="event.stopPropagation();concluirPrazoExtra('${tab}','${id}')" title="Marcar o prazo como cumprido">✓ Concluir</button></div>`;
+}
+function tagPrazoConcluido(z, data) {
+  return `<span class="tag ok" title="${esc('Concluído por ' + (z.prazo_concluido_por || '—') + ' em ' + fmtDataHora(z.prazo_concluido_em))}">✓ Concluído</span>${data ? `<br><small>${fmtData(data)}</small>` : ''}`;
+}
+function caixaStatusPrazo(tab, z, data) {
+  if (!z || !z.id || !data) return '';
+  return z.prazo_concluido_em
+    ? `<div class="prazo-status ok">✓ Prazo concluído em ${fmtDataHora(z.prazo_concluido_em)}${z.prazo_concluido_por ? ' por ' + esc(z.prazo_concluido_por) : ''}. <button class="btn btn-sm btn-outline" onclick="reabrirPrazoExtra('${tab}','${z.id}')">Reabrir prazo</button></div>`
+    : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-laranja" onclick="concluirPrazoExtra('${tab}','${z.id}')">✓ Concluir prazo</button></div>`;
+}
+async function concluirPrazoExtra(tab, id) { return marcarPrazoExtra(tab, id, true); }
+async function reabrirPrazoExtra(tab, id) { return marcarPrazoExtra(tab, id, false); }
+async function marcarPrazoExtra(tab, id, concluir) {
+  const cfg = PZ_EXTRA[tab];
+  const z = cfg.lista().find(x => x.id === id);
+  if (!z || !cfg.data(z)) return;
+  const rotulo = `${fmtData(cfg.data(z))}${cfg.desc(z) ? ' (' + cfg.desc(z) + ')' : ''}`;
+  if (!confirm(concluir ? `Marcar como concluído o prazo de ${rotulo}?` : 'Reabrir este prazo? Ele volta a aparecer nos prazos abertos.')) return;
+  const quem = usuarioLogado?.nome || null;
+  const agora = new Date().toISOString();
+  try {
+    await api('PATCH', tab, { prazo_concluido_em: concluir ? agora : null, prazo_concluido_por: concluir ? quem : null, updated_at: agora }, `?id=eq.${id}`);
+    await api('POST', 'andamentos', Object.assign(cfg.ref(z), { origem: 'manual', titulo: concluir ? 'Prazo concluído' : 'Prazo reaberto',
+      texto: `Prazo de ${rotulo} ${concluir ? 'marcado como concluído' : 'reaberto'}.`, data: agora, autor: quem, conferido: true })).catch(() => {});
+    toast(concluir ? 'Prazo concluído!' : 'Prazo reaberto.', 'ok');
+    const modalPz = document.getElementById('pz-prazo'), modalProc = document.getElementById('ep-prazo');
+    if (tab === 'prazos') await carregarPrazos(); else await carregarProcessos();
+    atualizarBadgeAgenda();
+    renderView();
+    if (tab === 'prazos' && modalPz) abrirPrazo(id);
+    if (tab === 'processos' && modalProc) abrirProcesso(id);
+  } catch (e) { toast('Erro ao atualizar o prazo.', 'erro'); }
+}
+function prazoExtraAberto(z) { return !!(z.prazo && !z.finalizado && !z.prazo_concluido_em); }
+function procAtrasado(p, hoje) {
+  return !!(p.prazo_final && !p.prazo_concluido_em && new Date(p.prazo_final) < hoje && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado');
+}
+
 async function carregarPrazos() {
   prazos = await api('GET', 'prazos', null, '?order=finalizado.asc,prazo.asc.nullslast,data_protocolo.desc.nullslast');
   atualizarBadgePrazos();
 }
 function atualizarBadgePrazos() {
-  const n = prazos.filter(p => !p.finalizado && p.prazo && diasAte(p.prazo) <= 7).length;
+  const n = prazos.filter(p => prazoExtraAberto(p) && diasAte(p.prazo) <= 7).length;
   const b = document.getElementById('badge-prazos');
   if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
 }
@@ -2690,8 +2772,8 @@ async function renderPrazos() {
   if (viewAtual !== 'prazos') return;
 
   const ativos = prazos.filter(p => !p.finalizado);
-  const vencidos = ativos.filter(p => p.prazo && diasAte(p.prazo) < 0).length;
-  const semana = ativos.filter(p => p.prazo && diasAte(p.prazo) >= 0 && diasAte(p.prazo) <= 7).length;
+  const vencidos = ativos.filter(p => prazoExtraAberto(p) && diasAte(p.prazo) < 0).length;
+  const semana = ativos.filter(p => prazoExtraAberto(p) && diasAte(p.prazo) >= 0 && diasAte(p.prazo) <= 7).length;
   const exig = ativos.filter(p => ehExigencia(p.etapa)).length;
   const contar = a => ativos.filter(p => p.area === a).length;
 
@@ -2758,7 +2840,7 @@ function linhaPrazo(p) {
     <td style="font-size:12px;color:var(--texto-sec)">${esc(p.orgao) || '—'}</td>
     <td style="font-size:11px;font-family:monospace;max-width:180px;word-break:break-word">${esc(p.numero_protocolo) || '—'}</td>
     <td style="font-size:12px">${ehExigencia(p.etapa) ? '<b style="color:var(--amarelo)">● </b>' : ''}${esc(p.etapa) || '—'}</td>
-    <td style="font-size:12px">${celulaPrazo(p)}</td>
+    <td style="font-size:12px">${!p.finalizado && p.prazo_concluido_em ? tagPrazoConcluido(p, p.prazo) : celulaPrazo(p) + (prazoExtraAberto(p) ? btnConcluirPrazo('prazos', p.id) : '')}</td>
     <td style="font-size:12px">${esc(p.responsavel) || '—'}</td>
     <td><button class="btn btn-sm btn-outline" onclick="abrirPrazo('${p.id}')">Ver</button></td>
   </tr>`;
@@ -2812,6 +2894,7 @@ function abrirPrazo(id) {
             <div class="form-group"><label>Prioridade</label><select id="pz-prioridade">${['', 'Alta', 'Media', 'Baixa'].map(s => `<option ${s === (p.prioridade || '') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
             <div class="form-group"><label>Processo vinculado</label><select id="pz-proc">${procOpts}</select></div>
           </div>
+          ${!p.finalizado ? caixaStatusPrazo('prazos', p, p.prazo) : ''}
           <div class="form-group"><label>Link / site para acesso</label>
             <div style="display:flex;gap:6px"><input type="text" id="pz-link" value="${esc(p.link)}">
             ${p.link && /^https?:/i.test(p.link) ? `<a class="btn btn-sm btn-outline" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir</a>` : ''}</div></div>
@@ -2950,6 +3033,10 @@ async function salvarPrazo(id) {
   };
   if (document.getElementById('pz-prazoobs')) body.prazo_obs = v('pz-prazoobs') || null;
   if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
+  const antesPz = id ? prazos.find(x => x.id === id) : null;
+  if (antesPz && antesPz.prazo_concluido_em && ((antesPz.prazo || null) !== body.prazo || (antesPz.etapa || null) !== body.etapa)) {
+    body.prazo_concluido_em = null; body.prazo_concluido_por = null; // prazo novo: volta a ficar em aberto
+  }
   try {
     body.cliente_id = await garantirCliente(body.cliente);
     let novoId = id;
@@ -3239,7 +3326,7 @@ async function criarProcessoDoPrazo(prazoId) {
 function tipoDoServico(s) {
   s = String(s || '').toLowerCase();
   const t = [
-    [/usucapi/.test(s) && /judicial/.test(s) && !/extrajud/.test(s), 'Usucapião Judicial'],
+    [/usucapi/.test(s) && /judicial/.test(s) && !/extrajud/.test(s), 'Outros'],
     [/usucapi/.test(s), 'Usucapião Extrajudicial'],
     [/retifica/.test(s), 'Retificação Administrativa'],
     [/institui[cç][aã]o de condom/.test(s), 'Instituição de Condomínio'],
@@ -4160,6 +4247,46 @@ function escolherPasta(url) {
   fecharProcurarPasta();
 }
 
+function prazoJudAberto(j) { return !!(j.prazo && !j.prazo_concluido_em); }
+function celulaPrazoJud(j) {
+  if (j.situacao === 'Finalizado') return '<span class="tag ok">Finalizado</span>';
+  if (j.prazo_concluido_em) return `<span class="tag ok" title="${esc('Concluído por ' + (j.prazo_concluido_por || '—') + ' em ' + fmtDataHora(j.prazo_concluido_em))}">✓ Concluído</span><br><small>${j.prazo ? fmtData(j.prazo) : ''}${j.prazo_descricao ? ' · ' + esc(j.prazo_descricao) : ''}</small>`;
+  if (!j.prazo) return celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao });
+  return `${celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao })}<div><button class="btn btn-sm btn-outline btn-concluir" onclick="event.stopPropagation();concluirPrazoJudicial('${j.id}')" title="Marcar o prazo como cumprido">✓ Concluir</button></div>`;
+}
+async function concluirPrazoJudicial(id) {
+  const j = judiciais.find(x => x.id === id);
+  if (!j || !j.prazo) return;
+  if (!confirm(`Marcar como concluído o prazo de ${fmtData(j.prazo)}${j.prazo_descricao ? ' (' + j.prazo_descricao + ')' : ''}?`)) return;
+  const quem = usuarioLogado?.nome || null;
+  try {
+    await api('PATCH', 'processos_judiciais', { prazo_concluido_em: new Date().toISOString(), prazo_concluido_por: quem, updated_at: new Date().toISOString() }, `?id=eq.${id}`);
+    await api('POST', 'andamentos', { judicial_id: id, origem: 'manual', titulo: 'Prazo concluído', texto: `Prazo de ${fmtData(j.prazo)}${j.prazo_descricao ? ' — ' + j.prazo_descricao : ''} marcado como concluído.`, data: new Date().toISOString(), autor: quem, conferido: true }).catch(() => {});
+    toast('Prazo concluído!', 'ok');
+    await depoisPrazoJudicial(id);
+  } catch (e) { toast('Erro ao concluir o prazo.', 'erro'); }
+}
+async function reabrirPrazoJudicial(id) {
+  const j = judiciais.find(x => x.id === id);
+  if (!j) return;
+  if (!confirm('Reabrir este prazo? Ele volta a aparecer nos prazos abertos.')) return;
+  const quem = usuarioLogado?.nome || null;
+  try {
+    await api('PATCH', 'processos_judiciais', { prazo_concluido_em: null, prazo_concluido_por: null, updated_at: new Date().toISOString() }, `?id=eq.${id}`);
+    await api('POST', 'andamentos', { judicial_id: id, origem: 'manual', titulo: 'Prazo reaberto', texto: `Prazo de ${fmtData(j.prazo)}${j.prazo_descricao ? ' — ' + j.prazo_descricao : ''} reaberto.`, data: new Date().toISOString(), autor: quem, conferido: true }).catch(() => {});
+    toast('Prazo reaberto.', 'ok');
+    await depoisPrazoJudicial(id);
+  } catch (e) { toast('Erro ao reabrir o prazo.', 'erro'); }
+}
+async function depoisPrazoJudicial(id) {
+  await carregarJudiciais();
+  atualizarBadgeAgenda();
+  const modalAberto = document.getElementById('jd-prazo');
+  if (viewAtual === 'judiciais') renderJudiciais();
+  else if (viewAtual === 'agenda') renderAgenda();
+  if (modalAberto) abrirJudicial(id);
+}
+
 async function carregarJudiciais() {
   judiciais = await api('GET', 'processos_judiciais', null, '?order=situacao.asc,prazo.asc.nullslast,cliente.asc');
 }
@@ -4176,8 +4303,8 @@ async function renderJudiciais() {
   if (viewAtual !== 'judiciais') return;
   const ativos = judiciais.filter(j => j.situacao !== 'Finalizado');
   const semNumero = ativos.filter(j => !j.numero_cnj).length;
-  const vencidos = ativos.filter(j => j.prazo && diasAte(j.prazo) < 0).length;
-  const semana = ativos.filter(j => j.prazo && diasAte(j.prazo) >= 0 && diasAte(j.prazo) <= 7).length;
+  const vencidos = ativos.filter(j => prazoJudAberto(j) && diasAte(j.prazo) < 0).length;
+  const semana = ativos.filter(j => prazoJudAberto(j) && diasAte(j.prazo) >= 0 && diasAte(j.prazo) <= 7).length;
   const abas = [['Ativo', 'Ativos', 'verde'], ['Suspenso', 'Suspensos', 'amarelo'], ['Finalizado', 'Finalizados', 'cinza'], ['Todos', 'Todos', 'azul']].map(([k, t, cor]) => {
     const n = k === 'Todos' ? judiciais.length : judiciais.filter(j => j.situacao === k).length;
     return `<button class="aba-jud ${cor} ${abaJud === k ? 'ativa' : ''}" onclick="abaJud='${k}';renderJudiciais()"><span class="n">${n}</span>${t}</button>`;
@@ -4225,7 +4352,7 @@ function filtrarJudiciais() {
     <td style="font-size:12px;font-family:monospace">${j.numero_cnj ? esc(cnjFormatar(j.numero_cnj)) : '<span class="tag">sem número</span>'}${j.numero_cnj && cnjs[j.numero_cnj] > 1 ? '<div><span class="tag-susp" title="Outro cadastro tem o mesmo número">duplicado?</span></div>' : ''}</td>
     <td style="font-size:12px;color:var(--texto-sec)">${esc([j.vara, j.tribunal].filter(Boolean).join(' · ')) || '—'}</td>
     <td style="font-size:12px">${esc(j.fase) || '—'}</td>
-    <td style="font-size:12px">${j.situacao === 'Finalizado' ? '<span class="tag ok">Finalizado</span>' : celulaPrazo({ prazo: j.prazo, prazo_obs: j.prazo_descricao })}</td>
+    <td style="font-size:12px">${celulaPrazoJud(j)}</td>
     <td><button class="btn btn-sm btn-outline" onclick="abrirJudicial('${j.id}')">Ver</button></td>
   </tr>`).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="icon ic-balanca"></div><h3>Nenhum processo</h3></div></td></tr>';
 }
@@ -4264,6 +4391,9 @@ function abrirJudicial(id) {
             <div class="form-group"><label>O que vence nesse prazo</label><input type="text" id="jd-prazodesc" value="${esc(j.prazo_descricao)}" placeholder="Ex.: Réplica, Contrarrazões"></div>
             <div class="form-group"><label>Situação</label><select id="jd-situacao">${['Ativo', 'Suspenso', 'Finalizado'].map(s => `<option ${s === j.situacao ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
           </div>
+          ${id && j.prazo ? (j.prazo_concluido_em
+            ? `<div class="prazo-status ok">✓ Prazo concluído em ${fmtDataHora(j.prazo_concluido_em)}${j.prazo_concluido_por ? ' por ' + esc(j.prazo_concluido_por) : ''}. <button class="btn btn-sm btn-outline" onclick="reabrirPrazoJudicial('${id}')">Reabrir prazo</button></div>`
+            : `<div class="prazo-status">Prazo em aberto. Já foi cumprido? <button class="btn btn-sm btn-laranja" onclick="concluirPrazoJudicial('${id}')">✓ Concluir prazo</button></div>`) : ''}
           <div class="form-row">
             <div class="form-group"><label>Responsável</label><input type="text" id="jd-resp" value="${esc(j.responsavel)}" list="lista-resp-j"><datalist id="lista-resp-j">${perfis.map(x => `<option>${esc(x.nome)}</option>`).join('')}</datalist></div>
             <div class="form-group"><label>Link do processo (eproc / site)</label><div style="display:flex;gap:6px"><input type="text" id="jd-link" value="${esc(j.link)}">${linkBtn(j.link)}</div></div>
@@ -4329,6 +4459,10 @@ async function salvarJudicial(id) {
     updated_at: new Date().toISOString(),
   };
   if (!body.cliente) { toast('Informe o cliente.', 'erro'); return; }
+  const antes = id ? judiciais.find(x => x.id === id) : null;
+  if (antes && antes.prazo_concluido_em && ((antes.prazo || null) !== body.prazo || (antes.prazo_descricao || null) !== body.prazo_descricao)) {
+    body.prazo_concluido_em = null; body.prazo_concluido_por = null; // prazo novo: volta a ficar em aberto
+  }
   try {
     body.cliente_id = await garantirCliente(body.cliente);
     let novoId = id;
@@ -4660,14 +4794,15 @@ function itensAgenda() {
   const extra = [], jud = [];
   let semExtra = 0, semJud = 0;
   const comControle = new Set(prazos.filter(z => !z.finalizado && z.processo_id).map(z => z.processo_id));
-  prazos.filter(z => !z.finalizado).forEach(z => {
+  prazos.filter(z => !z.finalizado && !z.prazo_concluido_em).forEach(z => {
     if (!z.prazo) { semExtra++; return; }
     extra.push({ data: z.prazo, cli: z.cliente, desc: [z.servico || z.area, z.etapa, z.prazo_obs].filter(Boolean).join(' · '), resp: z.responsavel, abrir: `abrirPrazo('${z.id}')`, ct: 'prazo', cid: z.id });
   });
-  processos.filter(p => p.prazo_final && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado' && !comControle.has(p.id)).forEach(p => {
+  processos.filter(p => p.prazo_final && !p.prazo_concluido_em && p.status_geral !== 'Cumprido' && p.status_geral !== 'Cancelado' && !comControle.has(p.id)).forEach(p => {
     extra.push({ data: p.prazo_final, cli: p.cliente, desc: [p.tipo, p.ri_competente].filter(Boolean).join(' · '), resp: p.responsavel, abrir: `abrirProcesso('${p.id}')`, ct: 'proc', cid: p.id });
   });
   judiciais.filter(j => j.situacao !== 'Finalizado').forEach(j => {
+    if (j.prazo_concluido_em) return;
     if (!j.prazo) { semJud++; return; }
     jud.push({ data: j.prazo, cli: j.cliente, desc: [j.prazo_descricao || j.fase, j.classe, j.numero_cnj ? cnjFormatar(j.numero_cnj) : ''].filter(Boolean).join(' · '), resp: j.responsavel, abrir: `abrirJudicial('${j.id}')`, ct: 'jud', cid: j.id });
   });
@@ -4708,7 +4843,7 @@ function colunaAgenda(titulo, icone, lista, sem) {
 async function renderAgenda() {
   const area = document.getElementById('content-area');
   area.innerHTML = carregandoHtml();
-  try { await Promise.all([carregarPrazos(), carregarJudiciais()]); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os prazos</h3></div>'; return; }
+  try { await Promise.all([carregarPrazos(), carregarJudiciais(), carregarConferencias().catch(() => {})]); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar os prazos</h3></div>'; return; }
   if (viewAtual !== 'agenda') return;
   const { extra, jud, semExtra, semJud } = itensAgenda();
   const todos = extra.concat(jud);
@@ -4721,6 +4856,7 @@ async function renderAgenda() {
       <div><div class="section-title">Painel de prazos</div><div class="section-sub">Extrajudicial e judicial na mesma tela. Clique em um prazo para abrir o processo.</div></div>
       <div class="abas" style="margin:0">${[[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [0, 'Todos']].map(([v, t]) => `<button class="aba ${agPeriodo === v ? 'ativa' : ''}" onclick="agPeriodo=${v};renderAgenda()">${t}</button>`).join('')}</div>
     </div>
+    <div id="conf-faixa">${faixaConferencia()}</div>
     <div class="resumo-grid">
       ${card('alerta', 'Vencidos', venc)}${card('aviso', 'Vencem hoje', hoje)}${card('', 'Próximos 7 dias', sete)}${card('', '8 a 30 dias', trinta)}
     </div>
@@ -4731,6 +4867,105 @@ async function renderAgenda() {
   atualizarBadgeAgenda();
 }
 
+
+// ── Conferência diária de prazos: basta uma pessoa por dia (normalmente a Bia).
+//    Quem clicar fica registrado com nome e hora. Depois das 10h sem conferência, a faixa fica vermelha.
+const CONF_HORA_LIMITE = 10;
+let conferencias = [], confCarregada = false;
+async function carregarConferencias() {
+  const desde = new Date(); desde.setDate(desde.getDate() - 45);
+  const d = new Date(desde.getTime() - desde.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  try { conferencias = await api('GET', 'conferencias_prazos', null, `?dia=gte.${d}&order=conferido_em.asc`); confCarregada = true; }
+  catch (e) { conferencias = []; confCarregada = false; }
+  atualizarPillConferencia();
+  return conferencias;
+}
+const confDoDia = dia => conferencias.filter(c => c.dia === dia);
+const diaUtil = iso => { const w = new Date(iso + 'T12:00:00').getDay(); return w !== 0 && w !== 6; };
+const confAtrasada = () => new Date().getHours() >= CONF_HORA_LIMITE;
+const hhmmDe = ts => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function atualizarPillConferencia() {
+  const el = document.getElementById('pill-conferencia');
+  if (!el) return;
+  const hoje = hojeISO();
+  const falta = confCarregada && diaUtil(hoje) && !confDoDia(hoje).length;
+  el.style.display = falta ? '' : 'none';
+  el.classList.toggle('atraso', falta && confAtrasada());
+}
+function faixaConferencia() {
+  if (!confCarregada) return '';
+  const hoje = hojeISO(), lista = confDoDia(hoje);
+  const eu = sessao && sessao.user ? sessao.user.id : null;
+  const euConferi = lista.some(c => c.pessoa_id === eu);
+  const hist = `<button class="conf-link" onclick="abrirHistoricoConferencia()">Histórico</button>`;
+  if (lista.length) {
+    const quem = lista.map(c => `<b>${esc(primeiroNome(c.pessoa_nome))}</b> às ${hhmmDe(c.conferido_em)}`).join(' e ');
+    return `<div class="conf-faixa ok"><div class="conf-ico">✓</div>
+      <div class="conf-txt">Prazos de hoje conferidos por ${quem}.<small>Judiciais e extrajudiciais.</small></div>
+      <span class="btn btn-sm btn-conferido" title="Conferência de hoje registrada">✓ Conferido</span>
+      ${euConferi ? `<button class="conf-link" onclick="desfazerConferencia()">Desfazer a minha</button>` : `<button class="conf-link" onclick="registrarConferencia()">Também conferi</button>`}
+      ${hist}</div>`;
+  }
+  if (!diaUtil(hoje)) return `<div class="conf-faixa neutra"><div class="conf-ico">–</div>
+      <div class="conf-txt">Fim de semana. Conferência não obrigatória.</div>
+      <button class="btn btn-sm btn-laranja" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
+  const atraso = confAtrasada();
+  return `<div class="conf-faixa ${atraso ? 'atraso' : ''}"><div class="conf-ico">!</div>
+    <div class="conf-txt"><b>Prazos de hoje ainda não conferidos.</b><small>${atraso ? `Já passou das ${CONF_HORA_LIMITE}h.` : `Confira até as ${CONF_HORA_LIMITE}h.`} Revise os judiciais e extrajudiciais abaixo e registre.</small></div>
+    <button class="btn btn-sm btn-laranja" onclick="registrarConferencia()">✓ Conferi os prazos</button>${hist}</div>`;
+}
+function redesenharConferencia() {
+  const el = document.getElementById('conf-faixa');
+  if (el) el.innerHTML = faixaConferencia();
+  atualizarPillConferencia();
+}
+async function registrarConferencia() {
+  const dia = hojeISO();
+  try {
+    await api('POST', 'conferencias_prazos', { dia, pessoa_nome: usuarioLogado?.nome || null });
+    toast('Conferência registrada.', 'ok');
+  } catch (e) {
+    if (!/duplicate|23505/.test(String(e.message))) { toast('Erro ao registrar a conferência.', 'erro'); return; }
+  }
+  await carregarConferencias();
+  redesenharConferencia();
+}
+setInterval(() => { if (usuarioLogado && !document.hidden) carregarConferencias().then(redesenharConferencia).catch(() => {}); }, 5 * 60000);
+async function desfazerConferencia() {
+  if (!confirm('Desfazer a sua conferência de hoje?')) return;
+  try {
+    await api('DELETE', 'conferencias_prazos', null, `?dia=eq.${hojeISO()}&pessoa_id=eq.${sessao.user.id}`);
+    toast('Conferência desfeita.', 'ok');
+  } catch (e) { toast('Erro ao desfazer.', 'erro'); return; }
+  await carregarConferencias();
+  redesenharConferencia();
+}
+async function abrirHistoricoConferencia() {
+  await carregarConferencias();
+  const linhas = [];
+  const inicio = conferencias.reduce((m, c) => c.dia < m ? c.dia : m, hojeISO()); // só a partir do primeiro registro
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    if (iso < inicio) break;
+    const lista = confDoDia(iso);
+    const sem = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    const data = `${fmtData(iso)} <small>${sem}</small>`;
+    let cel;
+    if (lista.length) cel = lista.map(c => { const k = corPessoa(c.pessoa_id, c.pessoa_nome); return `<span class="conf-pessoa" style="background:${k.fundo};color:${k.cor}">${esc(primeiroNome(c.pessoa_nome))} · ${hhmmDe(c.conferido_em)}</span>`; }).join('');
+    else if (!diaUtil(iso)) cel = '<span class="fds">fim de semana</span>';
+    else if (i === 0) cel = '<span class="fds">ainda não conferido</span>';
+    else cel = '<span class="falta">não conferido</span>';
+    linhas.push(`<tr><td>${data}</td><td>${cel}</td></tr>`);
+  }
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:520px">
+        <div class="modal-header"><div><h2>Conferência de prazos</h2><div class="section-sub">Últimos 30 dias</div></div><button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body" style="max-height:62vh;overflow:auto"><table class="conf-hist"><tbody>${linhas.join('')}</tbody></table></div>
+      </div></div>`);
+}
 
 // ══════════════════════════════════════════════════════════════════
 // TIPO DE PROCEDIMENTO FLEXÍVEL
@@ -4999,13 +5234,43 @@ async function renderJanelaHoje() {
 }
 function irPara(view) { const el = document.querySelector(`.sidebar-item[data-view="${view}"]`); if (el) el.click(); }
 
+// ── Agenda fechada (viagem, férias...) · cores por pessoa
+let bloqueios = [], agVoltarMes = false, mesAg = null;
+const CORES_EXTRA = [['#7c3aed', '#ede9fe'], ['#c2410c', '#ffedd5'], ['#be185d', '#fce7f3'], ['#0e7490', '#cffafe']];
+function corPessoa(id, nome) {
+  const n = String(nome || (perfis.find(p => p.id === id) || {}).nome || '').toLowerCase();
+  if (/\balan\b/.test(n)) return { cor: '#15803d', fundo: '#dcfce7' };
+  if (/\b(bia|beatriz)\b/.test(n)) return { cor: '#1d4ed8', fundo: '#dbeafe' };
+  const outros = perfis.filter(p => !/\b(alan|bia|beatriz)\b/i.test(p.nome || ''));
+  const [cor, fundo] = CORES_EXTRA[Math.max(0, outros.findIndex(p => p.id === id)) % CORES_EXTRA.length];
+  return { cor, fundo };
+}
+async function carregarBloqueios(de, ate) {
+  try { bloqueios = await api('GET', 'agenda_bloqueios', null, `?inicio=lte.${ate}&fim=gte.${de}&order=inicio.asc`); }
+  catch (e) { bloqueios = []; }
+  return bloqueios;
+}
+function bloqueiosDoDia(d) {
+  const eu = sessao.user.id;
+  return bloqueios.filter(b => b.inicio <= d && b.fim >= d && (agFiltro !== 'meus' || b.pessoa_id === eu));
+}
+function faixaBloqueio(b, curta) {
+  const c = corPessoa(b.pessoa_id, b.pessoa_nome);
+  return `<div class="ag-bloq ${curta ? 'curta' : ''}" style="background:${c.fundo};border-color:${c.cor};color:${c.cor}" onclick="event.stopPropagation();abrirBloqueio('${b.id}')" title="Agenda fechada · ${esc(b.pessoa_nome || '')}${b.motivo ? ' · ' + esc(b.motivo) : ''} · ${fmtData(b.inicio)} a ${fmtData(b.fim)}">
+    <b>${esc(primeiroNome(b.pessoa_nome))}</b>${curta ? ' · fechada' : ' · agenda fechada'}${b.motivo && !curta ? `<small>${esc(b.motivo)}</small>` : ''}</div>`;
+}
+function legendaPessoas() {
+  return `<div class="ag-legenda">${perfis.map(p => { const c = corPessoa(p.id, p.nome); return `<span><i style="background:${c.cor}"></i>${esc(primeiroNome(p.nome))}</span>`; }).join('')}<span class="dica">cor = agenda fechada</span></div>`;
+}
+function fundoDia(bs) { return bs.length ? `style="background:${corPessoa(bs[0].pessoa_id, bs[0].pessoa_nome).fundo}55"` : ''; }
+
 // ── Agenda semanal
 async function renderAtendimentos() {
   const area = document.getElementById('content-area');
   if (!semanaAg) semanaAg = inicioSemana(hojeISO());
   area.innerHTML = carregandoHtml();
   const fim = somaDias(semanaAg, 6);
-  try { await carregarAtendimentos(semanaAg, fim); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar a agenda</h3></div>'; return; }
+  try { await Promise.all([carregarAtendimentos(semanaAg, fim), carregarBloqueios(semanaAg, fim)]); } catch (e) { area.innerHTML = '<div class="empty-state"><h3>Erro ao carregar a agenda</h3></div>'; return; }
   if (viewAtual !== 'atendimentos') return;
   const eu = sessao.user.id;
   const lista = agFiltro === 'meus' ? atendimentos.filter(a => a.responsavel_id === eu) : atendimentos;
@@ -5015,21 +5280,26 @@ async function renderAtendimentos() {
   area.innerHTML = `
     <div class="section-header" style="align-items:center">
       <div><div class="section-title">Agenda de atendimentos</div>
-        <div class="section-sub">${d1.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} a ${d7.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })} · ${lista.filter(a => a.status !== 'cancelado').length} atendimento(s)</div></div>
+        <div class="section-sub">${d1.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} a ${d7.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })} · ${lista.filter(a => a.status !== 'cancelado').length} atendimento(s)</div>
+        ${legendaPessoas()}</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="mes-nav"><button class="seta" onclick="semanaAg=somaDias(semanaAg,-7);renderAtendimentos()">‹</button>
           <button class="btn btn-sm btn-outline" onclick="semanaAg=inicioSemana(hojeISO());renderAtendimentos()">Esta semana</button>
           <button class="seta" onclick="semanaAg=somaDias(semanaAg,7);renderAtendimentos()">›</button></div>
+        <button class="btn btn-sm btn-outline" onclick="abrirMesAgenda(semanaAg)">Ver o mês</button>
         <select onchange="agFiltro=this.value;renderAtendimentos()" style="padding:7px 10px;border:1px solid #d5dce6;border-radius:8px;font-family:Inter,sans-serif">
           <option value="todos" ${agFiltro === 'todos' ? 'selected' : ''}>Toda a equipe</option><option value="meus" ${agFiltro === 'meus' ? 'selected' : ''}>Só os meus</option></select>
+        <button class="btn btn-sm btn-outline" onclick="abrirBloqueio(null)">Fechar agenda</button>
         <button class="btn btn-ouro" onclick="abrirAtendimento(null)">+ Agendar atendimento</button>
       </div>
     </div>
     <div class="sem-grid">${dias.map((d, i) => {
       const doDia = lista.filter(a => a.data === d);
+      const bs = bloqueiosDoDia(d);
       const dt = new Date(d + 'T12:00:00');
-      return `<div class="sem-dia ${d === hoje ? 'hoje' : ''} ${i > 4 ? 'fds' : ''}">
+      return `<div class="sem-dia ${d === hoje ? 'hoje' : ''} ${i > 4 ? 'fds' : ''}" ${fundoDia(bs)}>
         <div class="sem-cab" onclick="abrirAtendimento(null, {data:'${d}'})" title="Agendar neste dia"><span>${DIAS_SEMANA[dt.getDay()]}</span><b>${dt.getDate()}</b></div>
+        ${bs.map(b => faixaBloqueio(b)).join('')}
         ${doDia.map(a => `<div class="sem-item st-${a.status}" onclick="abrirAtendimento('${a.id}')">
           <div class="h">${hhmm(a.hora)} <span>${esc(primeiroNome(a.responsavel_nome))}</span></div>
           <div class="c">${esc(a.cliente)}</div><div class="t">${esc(a.tipo)}${a.modalidade && a.modalidade !== 'Presencial' ? ' · ' + esc(a.modalidade) : ''}</div></div>`).join('')}
@@ -5038,9 +5308,130 @@ async function renderAtendimentos() {
     }).join('')}</div>`;
 }
 
-function abrirAtendimento(id, pre) {
+// ── Visão do mês em janela
+async function abrirMesAgenda(base) {
+  if (base) mesAg = base.slice(0, 7) + '-01';
+  if (!mesAg) mesAg = hojeISO().slice(0, 7) + '-01';
+  const ini = inicioSemana(mesAg);
+  const d0 = new Date(mesAg + 'T12:00:00');
+  const ultimo = isoDe(new Date(d0.getFullYear(), d0.getMonth() + 1, 0, 12));
+  const semanas = Math.ceil((((new Date(ultimo + 'T12:00:00') - new Date(ini + 'T12:00:00')) / 864e5) + 1) / 7);
+  const fim = somaDias(ini, semanas * 7 - 1);
+  let doMes = [];
+  try { [doMes] = await Promise.all([api('GET', 'atendimentos', null, `?data=gte.${ini}&data=lte.${fim}&status=neq.cancelado&order=data.asc,hora.asc`), carregarBloqueios(ini, fim)]); }
+  catch (e) { toast('Erro ao carregar o mês.', 'erro'); return; }
+  doMes.forEach(a => { if (!atendimentos.some(x => x.id === a.id)) atendimentos.push(a); });
+  const eu = sessao.user.id;
+  if (agFiltro === 'meus') doMes = doMes.filter(a => a.responsavel_id === eu);
+  const hoje = hojeISO(), mes = mesAg.slice(0, 7);
+  const titulo = (s => s[0].toUpperCase() + s.slice(1))(d0.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+  const celulas = Array.from({ length: semanas * 7 }, (_, i) => {
+    const d = somaDias(ini, i);
+    const doDia = doMes.filter(a => a.data === d);
+    const bs = bloqueiosDoDia(d);
+    return `<div class="mes-dia ${d.slice(0, 7) !== mes ? 'fora' : ''} ${d === hoje ? 'hoje' : ''} ${i % 7 > 4 ? 'fds' : ''}" ${fundoDia(bs)}>
+      <div class="mes-num"><b onclick="fecharModal();semanaAg=inicioSemana('${d}');irParaAgendaSemana()" title="Ver esta semana">${Number(d.slice(8))}</b>
+        <button onclick="agVoltarMes=true;abrirAtendimento(null, {data:'${d}'}, true)" title="Agendar neste dia">+</button></div>
+      ${bs.map(b => faixaBloqueio(b, true)).join('')}
+      ${doDia.slice(0, 3).map(a => `<div class="mes-item st-${a.status}" style="border-left-color:${corPessoa(a.responsavel_id, a.responsavel_nome).cor}" onclick="abrirAtendimento('${a.id}', null, true)" title="${esc(a.cliente)} · ${esc(a.responsavel_nome || '')}">${hhmm(a.hora)} ${esc(primeiroNome(a.cliente))}</div>`).join('')}
+      ${doDia.length > 3 ? `<div class="mes-mais" onclick="fecharModal();semanaAg=inicioSemana('${d}');irParaAgendaSemana()">+ ${doDia.length - 3} outros</div>` : ''}
+    </div>`;
+  }).join('');
+  fecharModal();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal modal-mes">
+        <div class="modal-header"><div><h2>${titulo}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">${doMes.length} atendimento(s)${agFiltro === 'meus' ? ' · só os meus' : ' · toda a equipe'}</div></div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn-fechar" onclick="mesAg=somaDias(mesAg,-1).slice(0,7)+'-01';abrirMesAgenda()" title="Mês anterior">‹</button>
+            <button class="btn-fechar" style="width:auto;padding:0 10px;font-size:12px" onclick="mesAg=null;abrirMesAgenda()">Hoje</button>
+            <button class="btn-fechar" onclick="mesAg=somaDias(mesAg,32).slice(0,7)+'-01';abrirMesAgenda()" title="Próximo mês">›</button>
+            <button class="btn-fechar" onclick="fecharModal()">✕</button></div></div>
+        <div class="modal-body" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            ${legendaPessoas()}
+            <button class="btn btn-sm btn-outline" onclick="agVoltarMes=true;abrirBloqueio(null)">Fechar agenda</button></div>
+          <div class="mes-grid">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(n => `<div class="mes-sem">${n}</div>`).join('')}${celulas}</div>
+        </div></div></div>`);
+}
+function irParaAgendaSemana() { if (viewAtual === 'atendimentos') renderAtendimentos(); else irPara('atendimentos'); }
+function voltarDepois_() {
+  const voltar = agVoltarMes; agVoltarMes = false;
+  if (voltar) abrirMesAgenda();
+  if (viewAtual === 'atendimentos') renderAtendimentos();
+}
+
+// ── Fechar a agenda de alguém por um período
+async function abrirBloqueio(id, pre) {
+  let b = id ? bloqueios.find(x => x.id === id) : null;
+  if (id && !b) { try { b = (await api('GET', 'agenda_bloqueios', null, `?id=eq.${id}`))[0]; } catch (e) {} if (!b) return; }
+  if (!b) b = Object.assign({ pessoa_id: sessao.user.id, inicio: hojeISO(), fim: hojeISO(), motivo: '' }, pre || {});
+  let proximos = [];
+  if (!id) { try { proximos = await api('GET', 'agenda_bloqueios', null, `?fim=gte.${hojeISO()}&order=inicio.asc`); } catch (e) {} }
+  const voltaMes = agVoltarMes;
+  fecharModal();
+  agVoltarMes = voltaMes;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+      <div class="modal" style="max-width:620px">
+        <div class="modal-header"><div><h2>${id ? 'Agenda fechada' : 'Fechar agenda'}</h2>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">Viagem, férias, compromisso fora: ninguém marca atendimento sem ser avisado</div></div>
+          <button class="btn-fechar" onclick="fecharModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-row-3">
+            <div class="form-group"><label>De quem</label><select id="bq-pessoa">${perfis.map(p => `<option value="${p.id}" ${b.pessoa_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
+            <div class="form-group"><label>De *</label><input type="date" id="bq-ini" value="${esc(b.inicio)}" onchange="const f=document.getElementById('bq-fim');if(f.value<this.value)f.value=this.value"></div>
+            <div class="form-group"><label>Até *</label><input type="date" id="bq-fim" value="${esc(b.fim)}"></div>
+          </div>
+          <div class="form-group"><label>Motivo</label><input type="text" id="bq-motivo" value="${esc(b.motivo)}" placeholder="Ex.: viagem a São Paulo"></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <div>${id ? `<button class="btn btn-sm btn-danger" onclick="excluirBloqueio('${id}')">Reabrir agenda</button>` : ''}</div>
+            <button class="btn btn-sm btn-ouro" onclick="salvarBloqueio(${id ? `'${id}'` : 'null'})">${id ? 'Salvar' : 'Fechar agenda'}</button>
+          </div>
+          ${!id && proximos.length ? `<div class="form-section-title">Agendas já fechadas</div>
+            <div class="bq-lista">${proximos.map(x => { const c = corPessoa(x.pessoa_id, x.pessoa_nome); return `<div class="bq-linha" onclick="abrirBloqueio('${x.id}')">
+              <i style="background:${c.cor}"></i><b>${esc(primeiroNome(x.pessoa_nome))}</b>
+              <span>${x.inicio === x.fim ? fmtData(x.inicio) : fmtData(x.inicio) + ' a ' + fmtData(x.fim)}</span><small>${esc(x.motivo || '')}</small></div>`; }).join('')}</div>` : ''}
+        </div></div></div>`);
+}
+async function salvarBloqueio(id) {
+  const v = k => document.getElementById(k).value.trim();
+  const p = perfis.find(x => x.id === v('bq-pessoa'));
+  const body = { pessoa_id: v('bq-pessoa'), pessoa_nome: p ? p.nome : null, inicio: v('bq-ini'), fim: v('bq-fim'), motivo: v('bq-motivo') || null, updated_at: new Date().toISOString() };
+  if (!body.inicio || !body.fim) { toast('Informe o período.', 'erro'); return; }
+  if (body.fim < body.inicio) { toast('A data final é antes da inicial.', 'erro'); return; }
+  try {
+    if (id) await api('PATCH', 'agenda_bloqueios', body, `?id=eq.${id}`);
+    else { body.criado_por_nome = usuarioLogado.nome; await api('POST', 'agenda_bloqueios', body); }
+  } catch (e) {
+    toast(/agenda_bloqueios/.test(String(e.message)) ? 'Falta criar a tabela da agenda fechada no Supabase (arquivo 15_agenda_bloqueios.sql).' : 'Erro ao fechar a agenda.', 'erro');
+    return;
+  }
+  let marcados = [];
+  try { marcados = await api('GET', 'atendimentos', null, `?responsavel_id=eq.${body.pessoa_id}&data=gte.${body.inicio}&data=lte.${body.fim}&status=eq.agendado&select=id`); } catch (e) {}
+  fecharModal();
+  toast(marcados.length ? `Agenda fechada. Atenção: ${primeiroNome(body.pessoa_nome)} já tem ${marcados.length} atendimento(s) marcado(s) nesse período.` : `Agenda de ${primeiroNome(body.pessoa_nome)} fechada de ${fmtData(body.inicio)} a ${fmtData(body.fim)}.`, marcados.length ? 'erro' : 'ok');
+  voltarDepois_();
+}
+async function excluirBloqueio(id) {
+  if (!confirm('Reabrir a agenda nesse período?')) return;
+  try { await api('DELETE', 'agenda_bloqueios', null, `?id=eq.${id}`); fecharModal(); toast('Agenda reaberta.', 'ok'); voltarDepois_(); }
+  catch (e) { toast('Erro ao reabrir a agenda.', 'erro'); }
+}
+// avisa antes de marcar para quem está com a agenda fechada
+async function agendaFechadaOk(pessoaId, data) {
+  let bs = [];
+  try { bs = await api('GET', 'agenda_bloqueios', null, `?pessoa_id=eq.${pessoaId}&inicio=lte.${data}&fim=gte.${data}`); } catch (e) { return true; }
+  if (!bs.length) return true;
+  const b = bs[0];
+  return confirm(`A agenda de ${primeiroNome(b.pessoa_nome)} está fechada em ${fmtData(data)}${b.motivo ? ' (' + b.motivo + ')' : ''}.\n\nAgendar mesmo assim?`);
+}
+
+function abrirAtendimento(id, pre, deMes) {
+  agVoltarMes = !!deMes;
   const a = id ? atendimentos.find(x => x.id === id) : Object.assign({ data: hojeISO(), hora: '', duracao_min: 60, tipo: 'Consulta', modalidade: 'Presencial', status: 'agendado', responsavel_id: sessao.user.id }, pre || {});
-  if (id && !a) { api('GET', 'atendimentos', null, `?id=eq.${id}`).then(r => { if (r[0]) { atendimentos.push(r[0]); abrirAtendimento(id); } }); return; }
+  if (id && !a) { api('GET', 'atendimentos', null, `?id=eq.${id}`).then(r => { if (r[0]) { atendimentos.push(r[0]); abrirAtendimento(id, null, deMes); } }); return; }
   fecharModal();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
@@ -5086,20 +5477,23 @@ async function salvarAtendimento(id, depois) {
   };
   if (id) body.status = depois === 'proposta' ? 'realizado' : v('at-status') || 'agendado';
   if (!body.data || !body.hora || !body.cliente) { toast('Informe data, hora e cliente.', 'erro'); return; }
+  const antes = id ? atendimentos.find(x => x.id === id) : null;
+  const mudou = !antes || antes.data !== body.data || antes.responsavel_id !== body.responsavel_id;
+  if (mudou && (!id || body.status === 'agendado') && !(await agendaFechadaOk(body.responsavel_id, body.data))) return;
   try {
     let reg;
     if (id) reg = (await api('PATCH', 'atendimentos', body, `?id=eq.${id}`))[0];
     else { body.criado_por_nome = usuarioLogado.nome; body.status = 'agendado'; reg = (await api('POST', 'atendimentos', body))[0]; }
     fecharModal();
     toast(id ? 'Atendimento salvo.' : 'Atendimento agendado! Em instantes aparece também na agenda do Google.', 'ok');
-    if (depois === 'proposta') { abrirProposta(null, { cliente: reg.cliente, cliente_id: reg.cliente_id, atendimento_id: reg.id, servico: reg.assunto || '' }); }
-    if (viewAtual === 'atendimentos') renderAtendimentos();
+    if (depois === 'proposta') { agVoltarMes = false; abrirProposta(null, { cliente: reg.cliente, cliente_id: reg.cliente_id, atendimento_id: reg.id, servico: reg.assunto || '' }); }
+    voltarDepois_();
     if (viewAtual === 'painel') renderJanelaHoje();
   } catch (e) { toast('Erro ao salvar o atendimento.', 'erro'); }
 }
 async function excluirAtendimento(id) {
   if (!confirm('Excluir este atendimento?')) return;
-  try { await api('PATCH', 'atendimentos', { status: 'cancelado' }, `?id=eq.${id}`); await api('DELETE', 'atendimentos', null, `?id=eq.${id}`); fecharModal(); toast('Atendimento excluído.', 'ok'); if (viewAtual === 'atendimentos') renderAtendimentos(); if (viewAtual === 'painel') renderJanelaHoje(); }
+  try { await api('PATCH', 'atendimentos', { status: 'cancelado' }, `?id=eq.${id}`); await api('DELETE', 'atendimentos', null, `?id=eq.${id}`); fecharModal(); toast('Atendimento excluído.', 'ok'); voltarDepois_(); if (viewAtual === 'painel') renderJanelaHoje(); }
   catch (e) { toast('Erro ao excluir.', 'erro'); }
 }
 
@@ -5387,11 +5781,11 @@ async function baixarCopiaProposta(id) {
 // ── Cópia de segurança completa para uma pasta do computador (OneDrive) — plano B
 const TABELAS_COPIA = ['processos', 'etapas', 'andamentos', 'perfis', 'clientes', 'processos_judiciais', 'prazos', 'orientacoes', 'tarefas',
   'tarefa_comentarios', 'atendimentos', 'boletos', 'propostas', 'pastas_onedrive', 'mensagens', 'contratos', 'recebimentos', 'despesas',
-  'lancamentos', 'saldo_conta'];
+  'lancamentos', 'saldo_conta', 'agenda_bloqueios'];
 const NOMES_COPIA = { processos: 'Extrajudiciais', etapas: 'Etapas', andamentos: 'Andamentos', perfis: 'Usuários', clientes: 'Clientes',
   processos_judiciais: 'Judiciais', prazos: 'Prazos', orientacoes: 'Orientações', tarefas: 'Tarefas', tarefa_comentarios: 'Coment. tarefas',
   atendimentos: 'Atendimentos', boletos: 'Boletos e guias', propostas: 'Propostas', pastas_onedrive: 'Pastas OneDrive', mensagens: 'Chat',
-  contratos: 'Contratos', recebimentos: 'Recebimentos', despesas: 'Despesas', lancamentos: 'Contas', saldo_conta: 'Saldo em conta' };
+  contratos: 'Contratos', recebimentos: 'Recebimentos', despesas: 'Despesas', lancamentos: 'Contas', saldo_conta: 'Saldo em conta', agenda_bloqueios: 'Agenda fechada' };
 const COPIA_KEY = 'ce_ultima_copia';
 function idbCfg_(modo, chave, valor) {
   return new Promise((ok, falha) => {
@@ -5441,7 +5835,7 @@ async function fazerCopiaSeguranca(trocarPasta) {
   try {
     status('Lendo os dados do sistema...');
     const dados = { gerado_em: new Date().toISOString(), sistema: 'Controle Extrajudicial', tabelas: {} };
-    for (const t of TABELAS_COPIA) { status(`Lendo ${NOMES_COPIA[t] || t}...`); dados.tabelas[t] = await buscarTabela_(t); }
+    for (const t of TABELAS_COPIA) { status(`Lendo ${NOMES_COPIA[t] || t}...`); dados.tabelas[t] = t === 'agenda_bloqueios' ? await buscarTabela_(t).catch(() => []) : await buscarTabela_(t); }
     status('Montando o Excel...');
     await carregarXlsx_();
     const wb = XLSX.utils.book_new();
