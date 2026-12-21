@@ -1,0 +1,11 @@
+# Trechos que precisam continuar em controle_extrajudicial.html.
+# Se algum sumir, a verificação no GitHub falha e avisa por e-mail.
+# Ao criar um recurso novo importante, acrescente um trecho dele aqui.
+conferencias_prazos
+Conferi os prazos
+agenda_bloqueios
+manifest.webmanifest
+prazo_concluido_em
+abrirCumprirPrazo
+despesas
+montarChat
