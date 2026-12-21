@@ -1,0 +1,23 @@
+name: Verificar recursos do sistema
+on:
+  push:
+  pull_request:
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir se nada sumiu do controle_extrajudicial.html
+        run: |
+          falta=0
+          while IFS= read -r t; do
+            case "$t" in ''|'#'*) continue;; esac
+            if ! grep -qF -- "$t" controle_extrajudicial.html; then
+              echo "::error::Sumiu do sistema: $t"; falta=1
+            fi
+          done < recursos_obrigatorios.txt
+          if [ $falta = 1 ]; then
+            echo "Esta versão parece ter sido feita sobre uma cópia antiga do arquivo. Não publique sem juntar com a versão atual."
+            exit 1
+          fi
+          echo "Todos os recursos continuam no arquivo."
