@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Conferir se nada sumiu do controle_extrajudicial.html
         run: |
           falta=0
@@ -21,3 +23,17 @@ jobs:
             exit 1
           fi
           echo "Todos os recursos continuam no arquivo."
+      - name: Conferir se o número da versão não voltou para trás
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then antes="origin/${{ github.base_ref }}"; else antes="${{ github.event.before }}"; fi
+          versao() { grep -m1 -oP 'versão \K[0-9]+' ; }
+          nova=$(versao < controle_extrajudicial.html || true)
+          velha=$(git show "$antes:controle_extrajudicial.html" 2>/dev/null | versao || true)
+          echo "Versão anterior: ${velha:-?}  ·  esta: ${nova:-?}"
+          if [ -z "$nova" ]; then echo "::error::O arquivo não tem a linha <!-- versão N -->"; exit 1; fi
+          if [ -n "$velha" ] && [ "$nova" -lt "$velha" ]; then
+            echo "::error::Versão $nova é mais antiga que a $velha que já está publicada."; exit 1
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "$velha" ] && ! git diff --quiet "$antes" HEAD -- controle_extrajudicial.html && [ "$nova" -le "$velha" ]; then
+            echo "::error::Mudou o sistema mas não aumentou o número da versão (está em $nova, a publicada é $velha)."; exit 1
+          fi

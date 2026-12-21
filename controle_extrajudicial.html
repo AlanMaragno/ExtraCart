@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- versão 26 · 2026-12-21 volta da conferência de prazos, agenda do mês e ícone -->
+<!-- versão 26 · 2026-12-21 volta da conferência de prazos, agenda do mês e ícone; abre sempre a versão nova -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://etoenrbfnwofbfmcuddx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Controle Extrajudicial — Alan Maragno Advocacia Imobiliária</title>
@@ -1592,6 +1592,31 @@ async function avisoMfaSeNecessario() {
     document.getElementById('app').insertBefore(div, document.getElementById('app').children[1] || null);
   } catch (e) {}
 }
+
+// ── Sempre a versão nova: confere no servidor se há versão mais recente do sistema.
+//    Se houver, recarrega sozinho quando não há janela aberta nem campo em edição; senão mostra um aviso.
+const VERSAO_ATUAL = Number((document.documentElement.outerHTML.match(/versão (\d+)/) || [])[1]) || 0;
+async function conferirVersaoNova() {
+  if (location.protocol === 'file:') return;
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const n = Number(((await r.text()).match(/versão (\d+)/) || [])[1]) || 0;
+    if (n <= VERSAO_ATUAL) return;
+    const ocupado = document.getElementById('modal-overlay') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if (!ocupado) { location.reload(); return; }
+    if (document.getElementById('aviso-versao')) return;
+    const div = document.createElement('div');
+    div.id = 'aviso-versao'; div.className = 'aviso-mfa';
+    div.innerHTML = `<span><b>Há uma versão nova do sistema.</b> Termine o que está fazendo e atualize.</span>
+      <button class="btn btn-sm btn-ouro" onclick="location.reload()">Atualizar agora</button>`;
+    const app = document.getElementById('app');
+    if (app) app.insertBefore(div, app.children[1] || null);
+  } catch (e) {}
+}
+conferirVersaoNova();
+setInterval(conferirVersaoNova, 5 * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirVersaoNova(); });
 
 // Saída por inatividade
 function marcarUso() { try { localStorage.setItem(ATIVO_KEY, String(Date.now())); } catch (e) {} }
